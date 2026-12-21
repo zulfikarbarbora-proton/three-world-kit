@@ -41,7 +41,11 @@ How to take a reference photograph and converge a procedural three.js scene on i
 - VLM: use for a text critique when you want a second opinion or to save reads; verify its claims with pixels (it can miss bloom at low res).
 - Sub-agents: use for self-contained code edits or tooling, not visual judgment.
 
-## 7. Verify & ship
+## 7. Fast iteration
+- `shoot.mjs --fast` (480×320, dpr 1) or `FAST=1 ab.sh` for composition/colour checks; full-res for final. Per-asset crops + `isolate.py` localise issues.
+- SSAO/AA is expensive in software (SwiftShader); use dpr 1 while iterating, 1.5–2 on real GPUs.
+
+## 8. Verify & ship
 - Screenshot the public URL after deploy and re-run `compare.py`; the deployed render must match local.
 - Keep the final compare sheet + metrics in `docs/` for the record.
 - Commit/push every micro step; never force push; retry WAF-blocked remotes.

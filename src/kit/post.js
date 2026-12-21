@@ -4,6 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
 
 export function createPost(renderer, scene, camera, opts = {}) {
   const size = renderer.getSize(new THREE.Vector2());
@@ -12,6 +13,16 @@ export function createPost(renderer, scene, camera, opts = {}) {
 
   const renderPass = new RenderPass(scene, camera);
   composer.addPass(renderPass);
+
+  // screen-space ambient occlusion: contact shadows / depth in the room
+  let ssao = null;
+  if (opts.ssao !== false) {
+    ssao = new SSAOPass(scene, camera, size.x, size.y, 8);
+    ssao.kernelRadius = 6;
+    ssao.minDistance = 0.002;
+    ssao.maxDistance = 0.08;
+    composer.addPass(ssao);
+  }
 
   const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.62, 0.62, 0.8);
   composer.addPass(bloom);
@@ -25,12 +36,13 @@ export function createPost(renderer, scene, camera, opts = {}) {
       uSat: { value: 1.1 },
       uContrast: { value: 1.12 },
       uLift: { value: new THREE.Vector3(0.003, 0.005, 0.013) },
-      uTint: { value: new THREE.Vector3(0.012, -0.001, 0.01) }
+      uTint: { value: new THREE.Vector3(0.012, -0.001, 0.01) },
+      uSharpen: { value: opts.sharpen ?? 0.18 }
     },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `
       uniform sampler2D tDiffuse;
-      uniform float uBarrel, uVignette, uAberration, uSat, uContrast;
+      uniform float uBarrel, uVignette, uAberration, uSat, uContrast, uSharpen;
       uniform vec3 uLift, uTint;
       varying vec2 vUv;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -54,6 +66,11 @@ export function createPost(renderer, scene, camera, opts = {}) {
         float vig = smoothstep(0.92, 0.2, length(p) * 1.25);
         col *= mix(1.0, vig, uVignette);
 
+        // unsharp mask for a crisper, less software-flat look
+        vec2 px = vec2(1.0 / 1024.0, 1.0 / 768.0);
+        vec3 blur = (texture2D(tDiffuse, uvG + vec2(px.x, 0.0)).rgb + texture2D(tDiffuse, uvG - vec2(px.x, 0.0)).rgb +
+                     texture2D(tDiffuse, uvG + vec2(0.0, px.y)).rgb + texture2D(tDiffuse, uvG - vec2(0.0, px.y)).rgb) * 0.25;
+        col += (col - blur) * uSharpen;
         col += (hash(vUv * 1024.0) - 0.5) * 0.012;
         gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
       }
@@ -64,5 +81,5 @@ export function createPost(renderer, scene, camera, opts = {}) {
   const output = new OutputPass();
   composer.addPass(output);
 
-  return { composer, bloom, grade, output, renderPass };
+  return { composer, bloom, grade, output, renderPass, ssao };
 }

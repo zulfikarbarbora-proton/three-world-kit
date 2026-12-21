@@ -1,15 +1,17 @@
 import * as THREE from 'three';
-import { woodTexture, rugTexture, fabricBump, cityFacade, posterMountain, posterOrange, posterAbstract, monitorScreen } from './textures.js';
+import { woodTexture, rugTexture, fabricBump, cityFacade, posterMountain, posterOrange, posterAbstract, monitorScreen, fabricNormal, woodRoughness } from './textures.js';
 
 export function createMaterials() {
   const wood = woodTexture();
   const rug = rugTexture();
   const fabric = fabricBump();
+  const fabricN = fabricNormal();
+  const woodRough = woodRoughness();
 
   const M = {};
 
   M.floor = new THREE.MeshPhysicalMaterial({
-    map: wood, color: 0xd0b098, roughness: 0.5, metalness: 0.1, envMapIntensity: 1.2, clearcoat: 0.25, clearcoatRoughness: 0.4
+    map: wood, color: 0xd0b098, roughness: 0.55, roughnessMap: woodRough, metalness: 0.12, envMapIntensity: 1.5, clearcoat: 0.5, clearcoatRoughness: 0.3
   });
 
   M.ceiling = new THREE.MeshStandardMaterial({ color: 0xd6cfd9, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.25 });
@@ -17,16 +19,16 @@ export function createMaterials() {
   M.wallWarm = new THREE.MeshStandardMaterial({ color: 0x8a7e78, roughness: 0.94 });
   M.frame = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.42, metalness: 0.55, envMapIntensity: 0.9 });
   M.glass = new THREE.MeshPhysicalMaterial({
-    color: 0x9fd8ff, roughness: 0.04, metalness: 0.0, transparent: true, opacity: 0.05,
-    envMapIntensity: 0.4, side: THREE.DoubleSide, depthWrite: false,
+    color: 0x9fd8ff, roughness: 0.04, metalness: 0.0, transparent: true, opacity: 0.07,
+    envMapIntensity: 0.9, side: THREE.DoubleSide, depthWrite: false,
     clearcoat: 0.3, clearcoatRoughness: 0.2
   });
   M.balconyGlass = new THREE.MeshPhysicalMaterial({
     color: 0x8fc8e8, roughness: 0.08, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4
   });
-  M.rug = new THREE.MeshStandardMaterial({ map: rug, color: 0xa8a8b0, roughness: 1.0, metalness: 0, bumpMap: rug, bumpScale: 0.02 });
+  M.rug = new THREE.MeshStandardMaterial({ map: rug, color: 0xa0a4ac, roughness: 0.98, metalness: 0, normalMap: fabricN, normalScale: new THREE.Vector2(0.18, 0.18), bumpMap: rug, bumpScale: 0.015 });
 
-  M.sofa = new THREE.MeshPhysicalMaterial({ color: 0x9aa2b4, roughness: 0.98, metalness: 0.0, bumpMap: fabric, bumpScale: 0.03, envMapIntensity: 0.8, sheen: 0.15, sheenColor: new THREE.Color(0x9fb0d0), sheenRoughness: 0.9 });
+  M.sofa = new THREE.MeshPhysicalMaterial({ color: 0x8a94a8, roughness: 0.96, metalness: 0.0, bumpMap: fabric, bumpScale: 0.02, normalMap: fabricN, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 1.1, sheen: 0.22, sheenColor: new THREE.Color(0x9fb0d0), sheenRoughness: 0.9 });
   M.sofaDark = new THREE.MeshStandardMaterial({ color: 0x7f8cab, roughness: 0.95, bumpMap: fabric, bumpScale: 0.012 });
   M.sofaLight = new THREE.MeshPhysicalMaterial({ color: 0xb0b8c8, roughness: 0.98, bumpMap: fabric, bumpScale: 0.03, sheen: 0.14, sheenColor: new THREE.Color(0xa8b8d8), sheenRoughness: 0.9 });
   M.throw = new THREE.MeshStandardMaterial({ color: 0x8a95ab, roughness: 1.0, bumpMap: fabric, bumpScale: 0.02, side: THREE.DoubleSide });

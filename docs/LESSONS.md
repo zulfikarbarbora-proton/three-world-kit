@@ -44,6 +44,12 @@ Patterns and pitfalls from building the neon penthouse demo. These are the thing
 - **Camera:** fov 74 cropped the posters/stairs; fov 80 + barrel 0.22 keeps the side assets but thickens the ceiling. Check both with `project.mjs`.
 - **Warm/cool:** red mean +0.045 from warm lights; reduce one variable at a time.
 
+## Lighting/material pass (v0.2.0)
+- **SSAO + unsharp mask** add contact depth and crispness; the cost is high in software — iterate at dpr 1 / 480×320 and render final at 2×.
+- **Procedural PBR maps:** fabric normal from a noise height field, wood roughness from grain/planks; floor clearcoat 0.5; env 0.7. Small maps, big realism gain.
+- **Shadows:** a cyan window SpotLight with shadows + a warm sofa key; area lights don't cast shadows. A too-strong cyan window spot washes the sofa blue — reduce it and warm locally.
+- **WebGPU:** considered, not switched in v0.2.0. The flat look was missing AO/IBL/normal maps/shadows, not the API. `WebGPURenderer`+TSL would allow custom lighting but requires porting the composer and has narrower support. Keep WebGL; revisit as a branch.
+
 ## Iteration pitfalls
 - **Oscillation:** after any lighting change, compare region means; if it overshoots, revert to the last metrics-good state and change one variable.
 - **Image budget:** ~20 reads per round; use metrics/pixel sampling for routine tuning.

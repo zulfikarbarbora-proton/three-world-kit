@@ -38,9 +38,9 @@ export function buildSofa(scene, M) {
   for (let i = 0; i < 4; i++) {
     rounded(0.84, 0.16, 0.62, 0.055, i % 2 ? M.sofaLight : M.sofa, -2.4, 0.44, zs[i] + 0.07, g);
   }
-  const xs = [-2.0, -1.45];
-  for (let i = 0; i < 2; i++) {
-    rounded(0.62, 0.16, 0.82, 0.055, i % 2 ? M.sofa : M.sofaLight, xs[i], 0.44, 0.43, g);
+  const xs = [-2.0, -1.45, -0.9];
+  for (let i = 0; i < 3; i++) {
+    rounded(0.55, 0.16, 0.82, 0.055, i % 2 ? M.sofa : M.sofaLight, xs[i], 0.44, 0.43, g);
   }
   rounded(0.84, 0.16, 0.82, 0.055, M.sofa, -2.4, 0.44, 0.43, g);
 
@@ -75,6 +75,12 @@ export function buildSofa(scene, M) {
   p3.rotation.set(0.05, 0.1, 0.06);
   const bol = mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 16), M.sofaLight, -1.6, 0.64, 0.4, g);
   bol.rotation.z = Math.PI / 2; bol.rotation.y = 0.08;
+
+  // folded throw on the chaise seat
+  const seatThrow = rounded(0.5, 0.035, 0.4, 0.02, M.throw, -1.55, 0.545, 0.5, g);
+  seatThrow.rotation.y = 0.12;
+  const seatThrow2 = rounded(0.34, 0.03, 0.3, 0.02, M.throw, -1.1, 0.56, 0.62, g);
+  seatThrow2.rotation.y = -0.2;
 
   // throw over the south back
   const throwGeo = new THREE.PlaneGeometry(1.3, 0.58, 24, 8);

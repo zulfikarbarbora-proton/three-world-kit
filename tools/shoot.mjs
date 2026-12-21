@@ -8,9 +8,10 @@ const get = (k, d) => {
 };
 const url = get('url', 'http://localhost:3000/?shot=1');
 const out = get('out', 'shots/shot.png');
-const w = parseInt(get('w', '735'), 10);
-const h = parseInt(get('h', '490'), 10);
-const dpr = parseFloat(get('dpr', '2'));
+const fast = args.includes('--fast');
+const w = parseInt(get('w', fast ? '480' : '735'), 10);
+const h = parseInt(get('h', fast ? '320' : '490'), 10);
+const dpr = parseFloat(get('dpr', fast ? '1' : '2'));
 const waitMs = parseInt(get('wait', '250'), 10);
 
 const browser = await launchBrowser(SWIFTSHADER_ARGS);

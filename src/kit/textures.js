@@ -370,3 +370,67 @@ export function labelTexture(color) {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+
+// ---------- PBR maps (v0.2 lighting pass) ----------
+// Procedural fabric normal map from a smooth noise height field.
+export function fabricNormal() {
+  const s = 256, c = canvas(s, s), x = c.getContext('2d');
+  const r = rng(41);
+  x.fillStyle = '#808080'; x.fillRect(0, 0, s, s);
+  for (let i = 0; i < 9000; i++) {
+    const v = 100 + r() * 56;
+    x.fillStyle = `rgb(${v},${v},${v})`;
+    x.fillRect(r() * s, r() * s, 1 + r() * 2, 1 + r() * 2);
+  }
+  const img = x.getImageData(0, 0, s, s);
+  const out = x.createImageData(s, s);
+  const H = (i, j) => img.data[(((j + s) % s) * s + ((i + s) % s)) * 4] / 255;
+  const strength = 2.2;
+  for (let j = 0; j < s; j++) {
+    for (let i = 0; i < s; i++) {
+      const dx = (H(i + 1, j) - H(i - 1, j)) * strength;
+      const dy = (H(i, j + 1) - H(i, j - 1)) * strength;
+      const len = Math.hypot(dx, dy, 1);
+      const k = (j * s + i) * 4;
+      out.data[k] = ((-dx / len) * 0.5 + 0.5) * 255;
+      out.data[k + 1] = ((-dy / len) * 0.5 + 0.5) * 255;
+      out.data[k + 2] = ((1 / len) * 0.5 + 0.5) * 255;
+      out.data[k + 3] = 255;
+    }
+  }
+  x.putImageData(out, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.NoColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(7, 7);
+  t.anisotropy = 8;
+  return t;
+}
+
+// Wood roughness map: grain and plank seams vary the floor's sheen.
+export function woodRoughness() {
+  const s = 512, c = canvas(s, s), x = c.getContext('2d');
+  const r = rng(63);
+  x.fillStyle = 'rgb(150,150,150)'; x.fillRect(0, 0, s, s);
+  const plankH = 64;
+  for (let row = 0; row < s / plankH; row++) {
+    const base = 135 + r() * 30;
+    for (let i = 0; i < 9; i++) {
+      x.strokeStyle = `rgba(${base + r() * 30},${base + r() * 30},${base + r() * 30},${0.35 + r() * 0.3})`;
+      x.lineWidth = 1 + r() * 3;
+      x.beginPath();
+      const y = row * plankH + r() * plankH;
+      x.moveTo(0, y);
+      for (let t = 0; t <= 1; t += 0.1) x.lineTo(t * s, y + Math.sin(t * 8 + i) * 2);
+      x.stroke();
+    }
+    x.fillStyle = 'rgba(60,60,60,0.8)';
+    x.fillRect(0, row * plankH + plankH - 2, s, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.NoColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1, 1);
+  t.anisotropy = 8;
+  return t;
+}

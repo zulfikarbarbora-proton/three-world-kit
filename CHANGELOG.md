@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
+## [0.2.0] - 2026-12-21 — lighting & material pass
+### Added
+- **SSAO** (`SSAOPass`) + unsharp mask in post; **PBR maps**: procedural fabric normal (from a noise height field) and wood roughness; floor clearcoat 0.5; richer PMREM environment (0.7).
+- Shadow-casting cyan window spot + warm sofa key; area lights still don't cast shadows.
+- City depth: dark foreground silhouette, light-pollution haze band, more bloom.
+- TV halation glow; brighter screen.
+- Tools: `shoot.mjs --fast` (480×320, dpr 1) and `FAST=1` in `ab.sh`; Playwright launch fallback (local → global → env).
+### Changed
+- Camera lowered to 2.0 m with barrel 0.24; plush sofa cushions + warmer fill; TV larger/lower.
+- Metrics v60: mean RGB 0.304/0.295/0.436 vs ref 0.262/0.293/0.443, MAE 0.273, p50 0.319.
+### Notes
+- **WebGPU** evaluated but not switched: the flat look came from missing AO/IBL/normal maps/shadows, not the API. A WebGPURenderer+TSL branch is a future option; WebGL kept for compatibility.
+
 ## [0.1.1] - 2026-12-21 — per-asset pass
 ### Improved
 - TV: pure-3D sunset screen redesigned (removed the white sun blob), larger/lower TV (2.5 m, y 0.9), brighter screen; TV region delta improved from 0.161 to 0.082.

@@ -210,9 +210,12 @@ export function buildCity(scene, M) {
   const hwy2 = new THREE.Mesh(new THREE.PlaneGeometry(140, 30), new THREE.MeshBasicMaterial({ color: 0xff7a3a, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   hwy2.position.set(10, -30, -60); city.add(hwy2);
 
+  // ---- dark foreground silhouette at the north window
+  makeBuilding(26, Math.PI * 1.5, 30, 20, 38, 5, { dim: true, antenna: true });
+
   // ---- distant light fields (two planes, north and west)
   const farTex = distantCityTexture();
-  const farMat = new THREE.MeshBasicMaterial({ map: farTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.35, fog: false });
+  const farMat = new THREE.MeshBasicMaterial({ map: farTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.3, fog: false });
   const farN = new THREE.Mesh(new THREE.PlaneGeometry(520, 100), farMat);
   farN.position.set(-60, -55, -300); city.add(farN);
   const farW = new THREE.Mesh(new THREE.PlaneGeometry(420, 90), farMat);

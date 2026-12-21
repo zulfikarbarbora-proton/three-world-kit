@@ -5,6 +5,7 @@ A reusable **Three.js procedural 3D world/interior builder kit** with a full **A
 ![Neon Penthouse demo](docs/demo.jpg)
 
 ## What it is
+- **Lighting/material pass (v0.2.0):** SSAO + unsharp mask, PBR fabric normal / wood roughness maps, clearcoat floor, shadow-casting window + sofa lights, richer PMREM env, TV halation, city depth.
 - **Procedural scene modules** for rooms, furniture, cities, materials, lighting, post-processing and a pure-3D TV screen.
 - **A/B tooling** to screenshot a WebGL scene headlessly, compare it with a reference photo, sample pixels/regions, isolate materials, crop per-asset views and get metrics.
 - **A worked demo** (`src/demo`) that recreates a neon night penthouse from a reference photo: sofa/chaise, coffee table, TV wall, bar, posters, plants, stairs, LED coves and a layered night city.
@@ -47,7 +48,7 @@ examples/penthouse/  built demo + notes
 | `tools/isolate.py` | Renders `?hideMat=<name>` / `?hide=<group>` per candidate and ranks which layer changes a probe region |
 | `tools/crop.py` | Per-asset crops: reference vs render + blend + diff (iterate one asset at a time) |
 | `tools/project.mjs` | Screen-space projection of named scene points (camera placement sanity) |
-| `tools/ab.sh` | One-shot shoot + compare: `URL=... TAG=v12 REF=ref.jpg bash tools/ab.sh` |
+| `tools/ab.sh` | One-shot shoot + compare: `URL=... TAG=v12 REF=ref.jpg bash tools/ab.sh`; `FAST=1` for 480×320/dpr1 |
 | `tools/critique.sh` | Optional VLM text critique (secondary to native vision) |
 
 ```bash
@@ -71,13 +72,13 @@ The app must expose `window.__ready` after rendering and support `?shot=1` (stop
 Full details: [docs/PLAYBOOK.md](docs/PLAYBOOK.md) · [docs/LESSONS.md](docs/LESSONS.md) · [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Demo result
-The penthouse demo was iterated with this toolchain (v01–v54). Latest tonal match vs the reference: mean RGB 0.307/0.303/0.436 vs 0.262/0.293/0.443, MAE 0.268, p50 0.327 vs 0.333. It is a stylized procedural interpretation, not a pixel-exact copy; the remaining gaps are documented in `docs/LESSONS.md`.
+The penthouse demo was iterated with this toolchain (v01–v60). Latest tonal match vs the reference: mean RGB 0.304/0.295/0.436 vs 0.262/0.293/0.443, MAE 0.273, p50 0.319 vs 0.333. v0.2.0 adds a lighting/material pass (SSAO, PBR normal/roughness maps, window/sofa shadows, city haze, TV halation). It is a stylized procedural interpretation, not a pixel-exact copy; remaining gaps are in `docs/LESSONS.md`.
 
 ## Deploy
 Static build, no runtime deps. See [docs/DEPLOY.md](docs/DEPLOY.md) for the ZCode Sites recipe (dist + static-server + start.sh).
 
 ## Versioning
-`v0.1.1` is the latest release; `v0.1.0` was the first. See [CHANGELOG.md](CHANGELOG.md).
+`v0.2.0` is the latest release (lighting/material pass); `v0.1.0` was the first. See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 MIT — see [LICENSE](LICENSE).

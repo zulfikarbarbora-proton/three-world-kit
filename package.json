@@ -1,6 +1,6 @@
 {
   "name": "three-world-kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": false,
   "type": "module",
   "description": "Reusable Three.js procedural 3D world/interior builder kit with A/B reference-matching tools and a neon penthouse demo.",
