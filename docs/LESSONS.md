@@ -38,6 +38,12 @@ Patterns and pitfalls from building the neon penthouse demo. These are the thing
 - 1 MB JS / ~303 KB gzip; many lights are the main cost. Cap DPR (1.5–1.6), limit shadow-casting lights to 1–2, keep the city emissive-only.
 - Static build needs no runtime deps; ship `dist/` with a zero-dep static server. See `docs/DEPLOY.md`.
 
+## Per-asset iteration (v50–v54)
+- **TV:** the mini-scene sun was a white blob (large radius × additive glow). Fix: a small orange sun, lower silhouettes, brighter sky/water, warm screen material. Place the TV with `project.mjs` + per-asset `crop.py` (it was too far left/high).
+- **Sofa:** blue cast from cool fills; warm locally (lamp/rect) rather than changing the material. Per-asset crops are the right unit of work.
+- **Camera:** fov 74 cropped the posters/stairs; fov 80 + barrel 0.22 keeps the side assets but thickens the ceiling. Check both with `project.mjs`.
+- **Warm/cool:** red mean +0.045 from warm lights; reduce one variable at a time.
+
 ## Iteration pitfalls
 - **Oscillation:** after any lighting change, compare region means; if it overshoots, revert to the last metrics-good state and change one variable.
 - **Image budget:** ~20 reads per round; use metrics/pixel sampling for routine tuning.
