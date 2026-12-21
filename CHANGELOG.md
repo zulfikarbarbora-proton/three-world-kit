@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
+## [0.1.1] - 2026-12-21 — per-asset pass
+### Improved
+- TV: pure-3D sunset screen redesigned (removed the white sun blob), larger/lower TV (2.5 m, y 0.9), brighter screen; TV region delta improved from 0.161 to 0.082.
+- Sofa: taller back/cushions, warmer fill, neutral grey rug; per-asset crop workflow used.
+- Camera: fov 74→80 with stronger barrel (0.22) to keep the side assets in frame.
+- Stairs moved into the right edge; TV/plant ledge repositioned.
+- Tools: Playwright launch fallback (local → global → env), compact region table in `compare.py`, docs/demo refreshed.
+### Metrics
+- v54: mean RGB 0.307/0.303/0.436 vs ref 0.262/0.293/0.443, MAE 0.268, p50 0.327.
+
 ## [0.1.0] - 2026-12-21 — first release
 ### Added
 - Procedural scene modules in `src/kit/`: textures, materials, room shell, furniture, city, post-processing, TV render-target scene, PMREM environment, light rig, index re-exports.

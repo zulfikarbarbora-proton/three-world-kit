@@ -24,7 +24,7 @@ export function buildSofa(scene, M) {
   rounded(1.75, 0.33, depth, 0.05, M.sofaDark, -1.975, 0.165, 0.5, g);
 
   // backs
-  const backA = rounded(0.28, 0.6, 2.8, 0.06, M.sofa, backX + 0.14, 0.55, -0.85, g);
+  const backA = rounded(0.3, 0.75, 2.8, 0.06, M.sofa, backX + 0.15, 0.62, -0.85, g);
   backA.rotation.z = 0.02;
   const backB = rounded(1.95, 0.34, 0.26, 0.06, M.sofa, -2.075, 0.42, southZ - 0.13, g);
   backB.rotation.x = -0.07;
@@ -58,7 +58,7 @@ export function buildSofa(scene, M) {
 
   // back cushions
   for (let i = 0; i < 4; i++) {
-    const c = rounded(0.15, 0.4, 0.66, 0.06, i % 2 ? M.sofaLight : M.sofa, backX + 0.35, 0.76, zs[i] + 0.07, g);
+    const c = rounded(0.16, 0.48, 0.66, 0.06, i % 2 ? M.sofaLight : M.sofa, backX + 0.36, 0.83, zs[i] + 0.07, g);
     c.rotation.z = -0.12;
   }
   for (let i = 0; i < 2; i++) {
@@ -182,9 +182,9 @@ export function buildPouf(scene, M) {
 export function buildTvWall(scene, M, tvTexture) {
   const g = new THREE.Group(); g.name = 'tvwall'; scene.add(g);
   const x = ROOM.x1 - 0.06;
-  const cz = -0.6;
+  const cz = 0.0;
 
-  rounded(0.42, 0.34, 2.5, 0.02, M.console, x - 0.21, 0.4, cz, g);
+  rounded(0.42, 0.34, 2.2, 0.02, M.console, x - 0.21, 0.4, cz, g);
   for (const z of [cz - 1.0, cz + 1.0]) {
     mesh(new THREE.BoxGeometry(0.34, 0.2, 0.04), M.leg, x - 0.21, 0.1, z, g);
   }
@@ -200,16 +200,16 @@ export function buildTvWall(scene, M, tvTexture) {
   mesh(new THREE.CylinderGeometry(0.028, 0.033, 0.2, 12), M.bottleAmber, x - 0.24, 0.67, cz + 0.95, g);
 
   // TV
-  const tv = new THREE.Group(); tv.position.set(x - 0.06, 0.95, cz); tv.rotation.y = -Math.PI / 2; g.add(tv);
-  rounded(2.45, 1.32, 0.05, 0.01, M.tvFrame, 0, 0, 0, tv);
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.33, 1.21), new THREE.MeshBasicMaterial({ map: tvTexture, toneMapped: false, color: new THREE.Color(1.1, 0.85, 0.7) }));
+  const tv = new THREE.Group(); tv.position.set(x - 0.06, 0.9, cz); tv.rotation.y = -Math.PI / 2; g.add(tv);
+  rounded(2.5, 1.3, 0.05, 0.01, M.tvFrame, 0, 0, 0, tv);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.38, 1.18), new THREE.MeshBasicMaterial({ map: tvTexture, toneMapped: false, color: new THREE.Color(1.55, 1.2, 0.95) }));
   screen.position.z = 0.03; tv.add(screen);
   const glow = new THREE.PointLight(0xff5a3c, 2.0, 3.5, 2.0);
   glow.position.set(x - 0.6, 1.5, cz); g.add(glow);
 
   // tall speaker tower left of TV
-  rounded(0.18, 1.0, 0.2, 0.02, M.black, x - 0.15, 0.52, cz - 1.15, g);
-  mesh(new THREE.CircleGeometry(0.055, 16), M.leg, x - 0.25, 0.82, cz - 1.15, g).rotation.y = -Math.PI / 2;
+  rounded(0.18, 1.0, 0.2, 0.02, M.black, x - 0.15, 0.52, cz - 1.3, g);
+  mesh(new THREE.CircleGeometry(0.055, 16), M.leg, x - 0.25, 0.82, cz - 1.3, g).rotation.y = -Math.PI / 2;
   return g;
 }
 
@@ -273,9 +273,9 @@ export function monstera(scene, M, x, y, z, scale = 1) {
 export function planterLedge(scene, M) {
   const g = new THREE.Group(); g.name = 'ledge'; scene.add(g);
   const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.05, 0.62), M.console);
-  shelf.position.set(ROOM.x1 - 0.2, 1.2, 0.05); shelf.castShadow = true; shelf.receiveShadow = true; g.add(shelf);
-  mesh(new THREE.BoxGeometry(0.05, 0.16, 0.05), M.leg, ROOM.x1 - 0.12, 1.1, 0.05, g);
-  monstera(scene, M, ROOM.x1 - 0.24, 1.22, 0.05, 0.8);
+  shelf.position.set(ROOM.x1 - 0.2, 1.16, -1.6); shelf.castShadow = true; shelf.receiveShadow = true; g.add(shelf);
+  mesh(new THREE.BoxGeometry(0.05, 0.16, 0.05), M.leg, ROOM.x1 - 0.12, 1.06, -1.6, g);
+  monstera(scene, M, ROOM.x1 - 0.24, 1.18, -1.6, 0.8);
   return g;
 }
 

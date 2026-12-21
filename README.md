@@ -71,13 +71,13 @@ The app must expose `window.__ready` after rendering and support `?shot=1` (stop
 Full details: [docs/PLAYBOOK.md](docs/PLAYBOOK.md) · [docs/LESSONS.md](docs/LESSONS.md) · [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Demo result
-The penthouse demo was iterated with this toolchain (v01–v49). Final tonal match vs the reference: mean RGB 0.286/0.315/0.466 vs 0.262/0.293/0.443, MAE 0.274, p50 0.341 vs 0.333. It is a stylized procedural interpretation, not a pixel-exact copy; the remaining gaps are documented in `docs/LESSONS.md`.
+The penthouse demo was iterated with this toolchain (v01–v54). Latest tonal match vs the reference: mean RGB 0.307/0.303/0.436 vs 0.262/0.293/0.443, MAE 0.268, p50 0.327 vs 0.333. It is a stylized procedural interpretation, not a pixel-exact copy; the remaining gaps are documented in `docs/LESSONS.md`.
 
 ## Deploy
 Static build, no runtime deps. See [docs/DEPLOY.md](docs/DEPLOY.md) for the ZCode Sites recipe (dist + static-server + start.sh).
 
 ## Versioning
-`v0.1.0` is the first release (current/latest state). See [CHANGELOG.md](CHANGELOG.md).
+`v0.1.1` is the latest release; `v0.1.0` was the first. See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 MIT — see [LICENSE](LICENSE).

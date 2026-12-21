@@ -20,7 +20,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(SHOT ? DPR : Math.min(devicePixelRatio, 1.6));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+renderer.toneMappingExposure = 0.98;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -28,9 +28,9 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x05070d);
 
-const camera = new THREE.PerspectiveCamera(parseFloat(q.get('fov') || '74'), innerWidth / innerHeight, 0.05, 900);
-const camPos = new THREE.Vector3(-1.2, 2.15, 2.8);
-const tgt = new THREE.Vector3(0.25, 0.4, -2.0);
+const camera = new THREE.PerspectiveCamera(parseFloat(q.get('fov') || '80'), innerWidth / innerHeight, 0.05, 900);
+const camPos = new THREE.Vector3(-1.2, 2.2, 2.8);
+const tgt = new THREE.Vector3(0.25, 0.3, -2.0);
 if (q.get('cam')) camPos.fromArray(q.get('cam').split(',').map(Number));
 if (q.get('tgt')) tgt.fromArray(q.get('tgt').split(',').map(Number));
 camera.position.copy(camPos);
@@ -99,7 +99,7 @@ controls.enabled = !SHOT;
 controls.update();
 
 // ---------------------------------------------------------------- post
-const post = NO_POST ? null : createPost(renderer, scene, camera, { barrel: parseFloat(q.get('barrel') || '0.18') });
+const post = NO_POST ? null : createPost(renderer, scene, camera, { barrel: parseFloat(q.get('barrel') || '0.22') });
 if (post) {
   post.bloom.strength = parseFloat(q.get('bloom') || '0.45');
   post.bloom.threshold = 1.0;

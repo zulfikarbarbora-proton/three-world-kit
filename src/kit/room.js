@@ -135,17 +135,17 @@ export function buildCeiling(scene, M) {
 export function buildStairs(scene, M) {
   const g = new THREE.Group(); g.name = 'stairs'; scene.add(g);
   const x0 = 2.98, x1 = 3.56, w = x1 - x0;
-  const steps = 9, rise = 0.19, run = 0.23;
+  const steps = 9, rise = 0.19, run = 0.2;
   for (let i = 0; i < steps; i++) {
     const h = rise * (i + 1);
-    const z = 0.5 + run * i + run / 2;
+    const z = 1.3 + run * i + run / 2;
     box(w, h, run + 0.02, M.wall, (x0 + x1) / 2, h / 2, z, g);
     box(w + 0.02, 0.04, run + 0.03, M.stairWood, (x0 + x1) / 2, h + 0.02, z, g);
   }
   // steel handrail with posts
   const L = Math.hypot(run * steps, rise * steps);
   const ang = Math.atan2(rise * steps, run * steps);
-  const midZ = 0.5 + run * steps / 2;
+  const midZ = 1.3 + run * steps / 2;
   const midY = rise * steps / 2 + 0.55;
   const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, L, 8), M.steel);
   rail.rotation.x = Math.PI / 2 - ang;
@@ -184,7 +184,7 @@ export function buildWallArt(scene, M, lights) {
   m3.rotation.y = Math.PI / 2; m3.position.set(px + 0.035, 0.78, -0.6); g.add(m3);
 
   // small frames on the east wall, left of the TV
-  const small = [[-2.35, 2.15, 0.17, 0.24, 0], [-2.2, 1.89, 0.17, 0.24, 1], [-2.05, 1.63, 0.17, 0.24, 2], [-1.9, 1.37, 0.2, 0.28, 3], [-1.75, 2.1, 0.2, 0.28, 1], [-1.6, 1.84, 0.2, 0.28, 2]];
+  const small = [[-2.95, 2.15, 0.17, 0.24, 0], [-2.8, 1.89, 0.17, 0.24, 1], [-2.65, 1.63, 0.17, 0.24, 2], [-2.5, 1.37, 0.2, 0.28, 3], [-2.35, 2.1, 0.2, 0.28, 1], [-2.2, 1.84, 0.2, 0.28, 2]];
   for (const [z, y, w, h, idx] of small) {
     box(0.03, h + 0.04, w + 0.04, M.frame, R.x1 - 0.02, y, z, g);
     const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), M.posters[idx]);

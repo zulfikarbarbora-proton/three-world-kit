@@ -179,6 +179,7 @@ export function buildCity(scene, M) {
   makeBuilding(72, Math.PI * 1.55, 18, 16, 96, 4, { crown: true, band: true, antenna: true });
   makeBuilding(64, Math.PI * 1.42, 20, 17, 104, 2, { crown: true, band: true, edge: true, antenna: true });
   makeBuilding(78, Math.PI * 1.26, 24, 18, 132, 2, { crown: true, band: true, edge: true, antenna: true });
+  makeBuilding(38, Math.PI * 1.55, 22, 18, 74, 5, { dim: true, antenna: true });
 
   makeBuilding(56, Math.PI * 1.72, 16, 14, 88, 4, { crown: true, band: true });
   makeBuilding(90, Math.PI * 1.12, 20, 16, 126, 1, { crown: true, band: true, edge: true, antenna: true });
@@ -211,7 +212,7 @@ export function buildCity(scene, M) {
 
   // ---- distant light fields (two planes, north and west)
   const farTex = distantCityTexture();
-  const farMat = new THREE.MeshBasicMaterial({ map: farTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.45, fog: false });
+  const farMat = new THREE.MeshBasicMaterial({ map: farTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.35, fog: false });
   const farN = new THREE.Mesh(new THREE.PlaneGeometry(520, 100), farMat);
   farN.position.set(-60, -55, -300); city.add(farN);
   const farW = new THREE.Mesh(new THREE.PlaneGeometry(420, 90), farMat);

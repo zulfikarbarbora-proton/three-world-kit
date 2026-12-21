@@ -24,7 +24,7 @@ export function createMaterials() {
   M.balconyGlass = new THREE.MeshPhysicalMaterial({
     color: 0x8fc8e8, roughness: 0.08, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4
   });
-  M.rug = new THREE.MeshStandardMaterial({ map: rug, color: 0xb4bac4, roughness: 1.0, metalness: 0, bumpMap: rug, bumpScale: 0.02 });
+  M.rug = new THREE.MeshStandardMaterial({ map: rug, color: 0xa8a8b0, roughness: 1.0, metalness: 0, bumpMap: rug, bumpScale: 0.02 });
 
   M.sofa = new THREE.MeshPhysicalMaterial({ color: 0x9aa2b4, roughness: 0.98, metalness: 0.0, bumpMap: fabric, bumpScale: 0.03, envMapIntensity: 0.8, sheen: 0.15, sheenColor: new THREE.Color(0x9fb0d0), sheenRoughness: 0.9 });
   M.sofaDark = new THREE.MeshStandardMaterial({ color: 0x7f8cab, roughness: 0.95, bumpMap: fabric, bumpScale: 0.012 });
