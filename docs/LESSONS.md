@@ -50,6 +50,14 @@ Patterns and pitfalls from building the neon penthouse demo. These are the thing
 - **Shadows:** a cyan window SpotLight with shadows + a warm sofa key; area lights don't cast shadows. A too-strong cyan window spot washes the sofa blue — reduce it and warm locally.
 - **WebGPU:** considered, not switched in v0.2.0. The flat look was missing AO/IBL/normal maps/shadows, not the API. `WebGPURenderer`+TSL would allow custom lighting but requires porting the composer and has narrower support. Keep WebGL; revisit as a branch.
 
+## Performance pass (v0.3.0)
+- **Draw calls are the hot path**, not triangles: the city was ~300 meshes (buildings + neon bars + patches); merging per facade palette (`BufferGeometryUtils.mergeGeometries`) with per-building UV scaling baked into the geometry cut it to ~30 meshes. Per-frame calls 830 → 557, tris 106k → 64k.
+- **Shadow passes multiply draws**: every shadow-casting light renders all castShadow meshes. City meshes never need shadows; the directional shadow was negligible — only two spotlights cast shadows now.
+- **SSAO doubles/triples scene passes**: gate it (`?ssao=0`) and ship a quality tier (`?q=low`: no SSAO, no shadows, DPR 1) with auto-detect for coarse pointers / ≤4 cores.
+- **Measure with `tools/perf.mjs`** (headless): FPS + calls/tris/programs/textures. Careful: with `info.autoReset=false` you must `reset()` per frame or you read accumulated totals.
+- **First-frame cost** is dominated by shader compile (~13 s in software; far less on GPUs). 48–50 programs is normal for a scene this size; fewer materials = fewer programs.
+- **WebGPU** remains a future branch; the API switch is not the bottleneck.
+
 ## Iteration pitfalls
 - **Oscillation:** after any lighting change, compare region means; if it overshoots, revert to the last metrics-good state and change one variable.
 - **Image budget:** ~20 reads per round; use metrics/pixel sampling for routine tuning.

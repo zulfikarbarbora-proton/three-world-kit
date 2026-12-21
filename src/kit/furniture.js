@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ROOM } from './room.js';
 import { palmLeaf, monsteraLeaf } from './textures.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 function mesh(geo, mat, x, y, z, parent, cast = true) {
   const m = new THREE.Mesh(geo, mat);
@@ -99,8 +100,16 @@ export function buildSofa(scene, M) {
   const fold = rounded(0.46, 0.045, 0.36, 0.02, M.throw, -2.3, 0.62, 0.85, g);
   fold.rotation.z = 0.05;
 
-  for (const [lx, lz] of [[-2.5, -2.2], [-2.5, 0.6], [-1.2, 0.8], [-1.2, 0.2]]) {
-    mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.1, 8), M.leg, lx, 0.05, lz, g);
+  {
+    const legGeos = [];
+    for (const [lx, lz] of [[-2.5, -2.2], [-2.5, 0.6], [-1.2, 0.8], [-1.2, 0.2]]) {
+      const gg = new THREE.CylinderGeometry(0.022, 0.022, 0.1, 8);
+      gg.translate(lx, 0.05, lz);
+      legGeos.push(gg);
+    }
+    const legs = new THREE.Mesh(mergeGeometries(legGeos, false), M.leg);
+    legs.castShadow = false; legs.receiveShadow = false;
+    g.add(legs);
   }
   return g;
 }
@@ -208,7 +217,7 @@ export function buildTvWall(scene, M, tvTexture) {
   // TV
   const tv = new THREE.Group(); tv.position.set(x - 0.06, 0.9, cz); tv.rotation.y = -Math.PI / 2; g.add(tv);
   rounded(2.5, 1.3, 0.05, 0.01, M.tvFrame, 0, 0, 0, tv);
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.38, 1.18), new THREE.MeshBasicMaterial({ map: tvTexture, toneMapped: false, color: new THREE.Color(1.55, 1.2, 0.95) }));
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.38, 1.18), new THREE.MeshBasicMaterial({ map: tvTexture, toneMapped: false, color: new THREE.Color(1.35, 1.05, 0.85) }));
   screen.position.z = 0.03; tv.add(screen);
   const glow = new THREE.PointLight(0xff5a3c, 2.0, 3.5, 2.0);
   glow.position.set(x - 0.6, 1.5, cz); g.add(glow);
@@ -287,6 +296,7 @@ export function planterLedge(scene, M) {
 
 export function buildDecor(scene, M) {
   const g = new THREE.Group(); g.name = 'decor'; scene.add(g);
+  g.traverse(o => { o.castShadow = false; o.receiveShadow = false; });
   for (let i = 0; i < 3; i++) {
     const b = mesh(new THREE.BoxGeometry(0.17 - i * 0.01, 0.024, 0.24), new THREE.MeshStandardMaterial({
       color: [0xd8d2c6, 0xb03a24, 0x2a3a52][i], roughness: 0.9

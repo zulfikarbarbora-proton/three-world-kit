@@ -3,7 +3,7 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 
 // The full light rig used by the penthouse demo. Values are tuned for the
 // reference match (see docs/PLAYBOOK.md). Returns named lights for tweaking.
-export function createLighting(scene) {
+export function createLighting(scene, { low = false } = {}) {
   RectAreaLightUniformsLib.init();
   const L = {};
 
@@ -14,7 +14,7 @@ export function createLighting(scene) {
 
   L.dir = new THREE.DirectionalLight(0xa8ccff, 0.35);
   L.dir.position.set(-12, 16, -20);
-  L.dir.castShadow = true;
+  L.dir.castShadow = false;
   L.dir.shadow.mapSize.set(1024, 1024);
   L.dir.shadow.camera.left = -8; L.dir.shadow.camera.right = 8;
   L.dir.shadow.camera.top = 8; L.dir.shadow.camera.bottom = -8;
@@ -24,10 +24,10 @@ export function createLighting(scene) {
   scene.add(L.dir);
 
   // a soft window spot with shadows for contact/depth
-  L.windowSpot = new THREE.SpotLight(0x9fd8ff, 8, 9, 0.9, 0.7, 1.4);
+  L.windowSpot = new THREE.SpotLight(0x9fd8ff, 5, 9, 0.9, 0.7, 1.4);
   L.windowSpot.position.set(1.6, 2.4, -3.1);
   L.windowSpot.target.position.set(-0.4, 0.4, 0.4);
-  L.windowSpot.castShadow = true;
+  L.windowSpot.castShadow = !low;
   L.windowSpot.shadow.mapSize.set(1024, 1024);
   L.windowSpot.shadow.bias = -0.001;
   scene.add(L.windowSpot); scene.add(L.windowSpot.target);
@@ -58,7 +58,7 @@ export function createLighting(scene) {
   L.sofaKey = new THREE.SpotLight(0xffa070, 8, 5.5, 1.2, 0.85, 1.5);
   L.sofaKey.position.set(-3.3, 1.7, 0.1);
   L.sofaKey.target.position.set(-1.2, 0.5, 0.4);
-  L.sofaKey.castShadow = true;
+  L.sofaKey.castShadow = !low;
   L.sofaKey.shadow.mapSize.set(1024, 1024);
   L.sofaKey.shadow.bias = -0.001;
   scene.add(L.sofaKey); scene.add(L.sofaKey.target);
@@ -98,11 +98,11 @@ export function createLighting(scene) {
   L.tvSpill.lookAt(0, 1.1, -2.1);
   scene.add(L.tvSpill);
 
-  L.floorFill = new THREE.PointLight(0x6f9fe8, 1.2, 7, 2.0);
+  L.floorFill = new THREE.PointLight(0x6f9fe8, 1.0, 7, 2.0);
   L.floorFill.position.set(0.2, 0.9, 1.4);
   scene.add(L.floorFill);
-  L.consoleLight = new THREE.PointLight(0xffb070, 1.2, 4.2, 2.0); L.consoleLight.position.set(2.5, 0.8, 0.8); scene.add(L.consoleLight);
-  L.stairLight = new THREE.PointLight(0x9fc4ff, 0.6, 4.2, 2.0); L.stairLight.position.set(2.9, 1.2, 1.5);
+  L.consoleLight = new THREE.PointLight(0xffb070, 1.8, 4.2, 2.0); L.consoleLight.position.set(2.5, 0.8, 0.8); scene.add(L.consoleLight);
+  L.stairLight = new THREE.PointLight(0x9fc4ff, 1.0, 4.2, 2.0); L.stairLight.position.set(2.9, 1.2, 1.5);
   L.floorWarm = new THREE.PointLight(0xffb070, 0.3, 4.0, 2.0); L.floorWarm.position.set(2.9, 0.5, 1.5);
   scene.add(L.floorWarm); scene.add(L.stairLight);
 

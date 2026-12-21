@@ -12,17 +12,19 @@ const SHOT = q.get('shot') === '1';
 const DPR = parseFloat(q.get('dpr') || '0') || Math.min(devicePixelRatio, 1.5);
 const NO_POST = q.get('post') === '0';
 const HIDE = (q.get('hide') || '').split(',').filter(Boolean);
+const LOW = q.get('q') === 'low' || (q.get('q') !== 'high' && (matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4));
+const SSAO = !LOW && q.get('ssao') !== '0';
 if (SHOT) document.body.classList.add('shot');
 
 // ---------------------------------------------------------------- renderer
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
-renderer.setPixelRatio(SHOT ? DPR : Math.min(devicePixelRatio, 1.6));
+renderer.setPixelRatio(SHOT ? DPR : Math.min(devicePixelRatio, LOW ? 1.0 : 1.6));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.95;
+renderer.toneMappingExposure = 0.92;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !LOW;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
@@ -40,7 +42,7 @@ camera.lookAt(tgt);
 installEnvironment(renderer, scene, { intensity: 0.7 });
 
 // ---------------------------------------------------------------- lights
-createLighting(scene);
+createLighting(scene, { low: LOW });
 
 // ---------------------------------------------------------------- build
 const M = createMaterials();
@@ -110,7 +112,7 @@ function resize() {
   const w = innerWidth, h = innerHeight;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(SHOT ? DPR : Math.min(devicePixelRatio, 1.6));
+  renderer.setPixelRatio(SHOT ? DPR : Math.min(devicePixelRatio, LOW ? 1.0 : 1.6));
   renderer.setSize(w, h);
   if (post) post.composer.setSize(w, h);
 }

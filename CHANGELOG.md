@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
+## [0.3.0] - 2026-12-21 — performance pass
+### Added
+- `tools/perf.mjs`: headless FPS + draw calls/triangles/programs/textures probe (software renderer; use call counts as the optimisation signal).
+- Quality tier: `?q=low` disables SSAO + shadows and caps DPR at 1.0; auto-low on coarse pointers / ≤4 cores.
+- `?ssao=0` gate for the SSAO pass.
+### Changed
+- **City merged into a handful of meshes** (buildings per facade palette via `mergeGeometries`, emissive bars/bands/edges with vertex colours, antenna poles, street glow patches): ~300 draws → ~30.
+- City meshes no longer cast/receive shadows; directional light shadow disabled (2 shadow-casting lights remain).
+- Window/sofa shadow lights retuned; TV screen brightness balanced.
+### Performance
+- Per-frame draw calls **830 → 557**, triangles **106k → 64k**, first frame **14.7 s → 13.0 s** (software renderer; call counts are the GPU-relevant signal).
+- `tools/perf.mjs` bug fixed (accumulated totals → per-frame).
+
 ## [0.2.0] - 2026-12-21 — lighting & material pass
 ### Added
 - **SSAO** (`SSAOPass`) + unsharp mask in post; **PBR maps**: procedural fabric normal (from a noise height field) and wood roughness; floor clearcoat 0.5; richer PMREM environment (0.7).

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { neonSign, lightTrail } from './textures.js';
 
 function rng(seed) {
@@ -14,8 +15,8 @@ export function buildSky(scene) {
     depthWrite: false,
     fog: false,
     uniforms: {
-      topColor: { value: new THREE.Color(0x010205) },
-      midColor: { value: new THREE.Color(0x050818) },
+      topColor: { value: new THREE.Color(0x020308) },
+      midColor: { value: new THREE.Color(0x070c1e) },
       horizonColor: { value: new THREE.Color(0x120614) },
       glowColor: { value: new THREE.Color(0xff5a22) },
       glowDir: { value: new THREE.Vector3(-0.72, 0.04, -0.55).normalize() }
@@ -87,7 +88,6 @@ function distantCityTexture() {
     const s = r() > 0.92 ? 2.4 : 1;
     x.fillRect(r() * 1024, 40 + Math.pow(r(), 1.7) * 210, s, s);
   }
-  // a few big neon smears
   for (let i = 0; i < 26; i++) {
     x.fillStyle = `rgba(${r() > 0.5 ? '255,40,150' : '40,220,255'},${0.08 + r() * 0.1})`;
     x.fillRect(r() * 1024, 80 + r() * 120, 10 + r() * 50, 4 + r() * 16);
@@ -98,6 +98,15 @@ function distantCityTexture() {
   return t;
 }
 
+// ---------------------------------------------------------------- helpers
+function paintGeo(geo, color) {
+  const count = geo.attributes.position.count;
+  const arr = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) { arr[i * 3] = color.r; arr[i * 3 + 1] = color.g; arr[i * 3 + 2] = color.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return geo;
+}
+
 // ---------------------------------------------------------------- city
 export function buildCity(scene, M) {
   const r = rng(4242);
@@ -105,60 +114,54 @@ export function buildCity(scene, M) {
   const BASE = -108;
   const palettes = M.cityFacades;
 
+  // geometry buckets: one merged mesh per facade palette (few draw calls)
+  const buckets = palettes.map(() => []);
+  const dimBuckets = palettes.map(() => []);
+  const darkGeos = [];        // antenna poles / rooftops
+  const emissiveGeos = [];    // neon bars, bands, edges, beacon lights (vertex colours)
+  const glowGeos = [];        // additive street glow patches
+
   const makeBuilding = (dist, angle, width, depth, height, matIdx, opts = {}) => {
     const x = Math.cos(angle) * dist;
     const z = Math.sin(angle) * dist;
+    const rot = opts.rot ?? r() * Math.PI;
     const geo = new THREE.BoxGeometry(width, height, depth);
-    const src = palettes[matIdx % palettes.length];
-    const map = src.clone();
-    map.needsUpdate = true;
-    map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    map.repeat.set(Math.max(1, Math.round(width / 18)), Math.max(1, Math.round(height / 38)));
-    map.offset.set(r(), r());
-    const mat = new THREE.MeshStandardMaterial({
-      map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: (opts.dim ? 1.0 : 4.6) + r() * 1.6,
-      color: 0xb8c0d4, roughness: 0.8, metalness: 0.1
-    });
-    const b = new THREE.Mesh(geo, mat);
-    b.position.set(x, BASE + height / 2, z);
-    b.rotation.y = opts.rot ?? r() * Math.PI;
-    city.add(b);
+    const rw = Math.max(1, Math.round(width / 7)), rh = Math.max(1, Math.round(height / 16));
+    const ox = r(), oy = r();
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * rw + ox, uv.getY(i) * rh + oy);
+    geo.rotateY(rot);
+    geo.translate(x, BASE + height / 2, z);
+    if (opts.dim) dimBuckets[matIdx % palettes.length].push(geo);
+    else buckets[matIdx % palettes.length].push(geo);
 
-    // crown light bar
+    const emissiveBox = (w, h, d, ex, ey, ez, col, ry = 0) => {
+      const g = new THREE.BoxGeometry(w, h, d);
+      paintGeo(g, new THREE.Color(col).multiplyScalar(2.2));
+      g.rotateY(ry); g.translate(ex, ey, ez);
+      emissiveGeos.push(g);
+    };
     if (opts.crown && r() > 0.25) {
       const cw = width * (0.5 + r() * 0.5);
-      const col = r() > 0.5 ? 0xff2f9e : 0x35d8ff;
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.55, 0.55), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(2.6) }));
-      bar.position.set(x, BASE + height + 0.3, z);
-      bar.rotation.y = b.rotation.y;
-      city.add(bar);
+      emissiveBox(cw, 0.55, 0.55, x, BASE + height + 0.3, z, r() > 0.5 ? 0xff2f9e : 0x35d8ff, rot);
     }
-    // horizontal neon band
     if (opts.band && r() > 0.45) {
       const col = r() > 0.5 ? 0xff2f9e : 0x2fd8ff;
-      const band = new THREE.Mesh(new THREE.BoxGeometry(width + 0.35, 0.45, depth + 0.35), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(2.0) }));
-      band.position.set(x, BASE + height * (0.55 + r() * 0.3), z);
-      band.rotation.y = b.rotation.y;
-      city.add(band);
+      emissiveBox(width + 0.35, 0.45, depth + 0.35, x, BASE + height * (0.55 + r() * 0.3), z, col, rot);
     }
-    // vertical neon edge
     if (opts.edge && r() > 0.55) {
-      const col = r() > 0.5 ? 0xff3fa4 : 0x37e6ff;
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.3, height * 0.85, 0.3), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(2.2) }));
-      strip.position.set(x + width * 0.5, BASE + height * 0.45, z);
-      city.add(strip);
+      emissiveBox(0.3, height * 0.85, 0.3, x + width * 0.5, BASE + height * 0.45, z, r() > 0.5 ? 0xff3fa4 : 0x37e6ff, rot);
     }
-    // antenna
     if (opts.antenna && r() > 0.6) {
       const h = 6 + r() * 16;
-      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, h, 5), M.cityDark);
-      ant.position.set(x, BASE + height + h / 2, z);
-      city.add(ant);
-      const light = new THREE.Mesh(new THREE.SphereGeometry(0.5, 6, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2020).multiplyScalar(3) }));
-      light.position.set(x, BASE + height + h, z);
-      city.add(light);
+      const ant = new THREE.CylinderGeometry(0.12, 0.12, h, 5);
+      ant.translate(x, BASE + height + h / 2, z);
+      darkGeos.push(ant);
+      const light = new THREE.SphereGeometry(0.5, 6, 5);
+      paintGeo(light, new THREE.Color(0xff2020).multiplyScalar(3));
+      light.translate(x, BASE + height + h, z);
+      emissiveGeos.push(light);
     }
-    return b;
   };
 
   // near ring: a handful of large towers around, with gaps
@@ -173,22 +176,16 @@ export function buildCity(scene, M) {
   makeBuilding(150, Math.PI * 1.46, 20, 18, 166, 4, { crown: true, band: true, edge: true, antenna: true });
   makeBuilding(140, Math.PI * 0.93, 18, 16, 118, 1, { crown: true, band: true });
   makeBuilding(105, Math.PI * 1.72, 17, 15, 108, 3, { crown: true, edge: true });
-
   makeBuilding(85, Math.PI * 1.30, 26, 20, 138, 1, { crown: true, band: true, edge: true, antenna: true });
   makeBuilding(105, Math.PI * 1.10, 22, 18, 120, 3, { crown: true, band: true, edge: true });
   makeBuilding(72, Math.PI * 1.55, 18, 16, 96, 4, { crown: true, band: true, antenna: true });
   makeBuilding(64, Math.PI * 1.42, 20, 17, 104, 2, { crown: true, band: true, edge: true, antenna: true });
-  makeBuilding(78, Math.PI * 1.26, 24, 18, 132, 2, { crown: true, band: true, edge: true, antenna: true });
-  makeBuilding(38, Math.PI * 1.55, 22, 18, 74, 5, { dim: true, antenna: true });
-
-  makeBuilding(56, Math.PI * 1.72, 16, 14, 88, 4, { crown: true, band: true });
   makeBuilding(90, Math.PI * 1.12, 20, 16, 126, 1, { crown: true, band: true, edge: true, antenna: true });
-  // dark foreground tower to block the bright city at the top-right
 
   // mid ring
   for (let i = 0; i < 22; i++) {
     const a = (i / 22) * Math.PI * 2 + r() * 0.4;
-    makeBuilding(140 + r() * 90, a, 12 + r() * 14, 12 + r() * 12, 50 + r() * 90, i + 3, { crown: r() > 0.4, band: r() > 0.6, antenna: r() > 0.7 });
+    makeBuilding(170 + r() * 90, a, 12 + r() * 14, 12 + r() * 12, 50 + r() * 90, i + 3, { crown: r() > 0.4, band: r() > 0.6, antenna: r() > 0.7 });
   }
   // far ring
   for (let i = 0; i < 30; i++) {
@@ -196,26 +193,43 @@ export function buildCity(scene, M) {
     makeBuilding(280 + r() * 110, a, 14 + r() * 18, 14 + r() * 16, 40 + r() * 100, i + 1, { crown: r() > 0.7 });
   }
 
-  // ---- close dark tower outside the west window (frames the view)
-  makeBuilding(24, Math.PI * 1.03, 16, 14, 58, 5, { crown: true, edge: true, antenna: true, dim: true });
-  makeBuilding(30, Math.PI * 1.22, 13, 12, 44, 0, { crown: true });
-  const closeSign = new THREE.Mesh(new THREE.PlaneGeometry(6, 12), new THREE.MeshBasicMaterial({ map: neonSign('NEO', '#ff2f9e', '#37e6ff', true), toneMapped: false, side: THREE.DoubleSide }));
-  closeSign.position.set(-24, -20, 3);
-  closeSign.lookAt(0, -20, 0);
-  city.add(closeSign);
-
-  // ---- orange highway glow in the lower windows
-  const hwy = new THREE.Mesh(new THREE.PlaneGeometry(120, 26), new THREE.MeshBasicMaterial({ color: 0xff6a20, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  hwy.position.set(-42, -26, -6); hwy.rotation.y = 0.5; city.add(hwy);
-  const hwy2 = new THREE.Mesh(new THREE.PlaneGeometry(140, 30), new THREE.MeshBasicMaterial({ color: 0xff7a3a, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  hwy2.position.set(10, -30, -60); city.add(hwy2);
-
-  // ---- dark foreground silhouette at the north window
-  makeBuilding(26, Math.PI * 1.5, 30, 20, 38, 5, { dim: true, antenna: true });
+  // merge buildings per palette -> one mesh each
+  for (let i = 0; i < palettes.length; i++) {
+    if (buckets[i].length) {
+      const g = mergeGeometries(buckets[i], false);
+      const mat = new THREE.MeshStandardMaterial({
+        map: palettes[i], emissiveMap: palettes[i], emissive: 0xffffff,
+        emissiveIntensity: 4.6, color: 0xb8c0d4, roughness: 0.8, metalness: 0.1
+      });
+      const m = new THREE.Mesh(g, mat);
+      m.castShadow = false; m.receiveShadow = false;
+      city.add(m);
+    }
+    if (dimBuckets[i].length) {
+      const g = mergeGeometries(dimBuckets[i], false);
+      const mat = new THREE.MeshStandardMaterial({
+        map: palettes[i], emissiveMap: palettes[i], emissive: 0xffffff,
+        emissiveIntensity: 0.9, color: 0x6a7488, roughness: 0.85, metalness: 0.1
+      });
+      const m = new THREE.Mesh(g, mat);
+      m.castShadow = false; m.receiveShadow = false;
+      city.add(m);
+    }
+  }
+  if (darkGeos.length) {
+    const g = mergeGeometries(darkGeos, false);
+    const m = new THREE.Mesh(g, M.cityDark);
+    city.add(m);
+  }
+  if (emissiveGeos.length) {
+    const g = mergeGeometries(emissiveGeos, false);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true }));
+    city.add(m);
+  }
 
   // ---- distant light fields (two planes, north and west)
   const farTex = distantCityTexture();
-  const farMat = new THREE.MeshBasicMaterial({ map: farTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.3, fog: false });
+  const farMat = new THREE.MeshBasicMaterial({ map: farTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.7, fog: false });
   const farN = new THREE.Mesh(new THREE.PlaneGeometry(520, 100), farMat);
   farN.position.set(-60, -55, -300); city.add(farN);
   const farW = new THREE.Mesh(new THREE.PlaneGeometry(420, 90), farMat);
@@ -223,10 +237,6 @@ export function buildCity(scene, M) {
 
   // ---- neon signs
   const signs = [
-    ['SAKURA', 58, Math.PI * 1.18, 11, 5.6, '#ff2f9e', '#ff8a3a'],
-    ['PACHINKO', 47, Math.PI * 1.30, 12, 6.0, '#ff2f9e', '#37e6ff'],
-    ['RAMEN', 44, Math.PI * 1.02, 7, 3.8, '#ff5a2a', '#37e6ff'],
-    ['HOTEL', 78, Math.PI * 1.62, 9, 4.6, '#ff2f9e', '#37e6ff'],
     ['NEO', 62, Math.PI * 1.24, 10, 5.4, '#ff3fa4', '#37e6ff'],
     ['24H', 48, Math.PI * 1.06, 7, 3.8, '#37e6ff', '#ff3fa4'],
     ['OASIS', 84, Math.PI * 1.5, 10, 5.0, '#ff2f9e', '#ffb020'],
@@ -251,24 +261,38 @@ export function buildCity(scene, M) {
   const trailTex = lightTrail();
   trailTex.repeat.set(3, 1);
   const trailMat = new THREE.MeshBasicMaterial({ map: trailTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0.95 });
-  const arc = new THREE.Group(); city.add(arc);
   for (let k = 0; k < 2; k++) {
     const radius = 105 + k * 9;
     const geo = new THREE.RingGeometry(radius, radius + 3.6, 72, 1, Math.PI * 0.98, Math.PI * 0.82);
     const t = new THREE.Mesh(geo, trailMat);
     t.rotation.x = -Math.PI / 2;
     t.position.y = -38 + k * 1.4;
-    arc.add(t);
+    city.add(t);
   }
-  // straight elevated road with white car lights
   const road = new THREE.Mesh(new THREE.PlaneGeometry(150, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff9a4a).multiplyScalar(0.5), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
-  road.rotation.x = -Math.PI / 2; road.rotation.z = 0.42; road.position.set(-85, -37, -15); arc.add(road);
-  for (let i = 0; i < 90; i++) {
-    const t = i / 90;
+  road.rotation.x = -Math.PI / 2; road.rotation.z = 0.42; road.position.set(-85, -37, -15); city.add(road);
+  for (let i = 0; i < 60; i++) {
+    const t = i / 60;
     const dot = new THREE.Mesh(new THREE.CircleGeometry(0.5, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(i % 3 ? 0xff6a2a : 0xd8f0ff).multiplyScalar(2.2), toneMapped: false }));
     dot.rotation.x = -Math.PI / 2;
     dot.position.set(-150 + t * 130, -36.6 + Math.sin(t * 2) * 2, -50 + t * 70);
-    arc.add(dot);
+    city.add(dot);
+  }
+
+  // ---- street glow patches merged into one additive mesh
+  for (let i = 0; i < 14; i++) {
+    const a = r() * Math.PI * 2;
+    const d = 30 + r() * 120;
+    const p = new THREE.CircleGeometry(1.2 + r() * 2.4, 12);
+    paintGeo(p, new THREE.Color(r() > 0.6 ? 0xff8a3a : 0x66ccff).multiplyScalar(1.5));
+    p.rotateX(-Math.PI / 2);
+    p.translate(Math.cos(a) * d, BASE + 0.4, Math.sin(a) * d);
+    glowGeos.push(p);
+  }
+  if (glowGeos.length) {
+    const g = mergeGeometries(glowGeos, false);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+    city.add(m);
   }
 
   return city;
@@ -276,7 +300,7 @@ export function buildCity(scene, M) {
 
 // ---------------------------------------------------------------- fog / haze
 export function buildAtmosphere(scene) {
-  scene.fog = new THREE.FogExp2(0x0a1224, 0.0046);
+  scene.fog = new THREE.FogExp2(0x0a1224, 0.0036);
   const hazeMat = new THREE.MeshBasicMaterial({ color: 0x1a1030, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, fog: false });
   for (let i = 0; i < 3; i++) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(400, 90), hazeMat);

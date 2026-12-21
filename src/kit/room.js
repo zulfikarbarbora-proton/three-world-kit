@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { posterMountain, posterOrange, neonSign, ledWashTexture } from './textures.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const ROOM = { x0: -3.6, x1: 3.6, z0: -3.3, z1: 3.3, h: 3.0 };
 
@@ -45,10 +46,16 @@ export function buildShell(scene, M) {
   box(0.16, R.h, 1.4, M.wall, R.x0 - 0.08, R.h / 2, -1.2, g);
 
   // exterior fascia below the glass
-  box(0.1, 2.2, R.z1 - R.z0, M.cityDark, R.x0 - 0.06, -1.1, 0, g);
-  box(R.x1 - R.x0, 2.2, 0.1, M.cityDark, 0, -1.1, R.z0 - 0.06, g);
+  const f1 = box(0.1, 2.2, R.z1 - R.z0, M.cityDark, R.x0 - 0.06, -1.1, 0, g); f1.castShadow = false;
+  const f2 = box(R.x1 - R.x0, 2.2, 0.1, M.cityDark, 0, -1.1, R.z0 - 0.06, g); f2.castShadow = false;
 
-  // ---- west glass panes (north of pier, south of pier)
+  // ---- glass walls (west + north); frames merged into one mesh
+  const frameGeos = [];
+  const fbox = (w, h, d, x, y, z) => {
+    const gg = new THREE.BoxGeometry(w, h, d);
+    gg.translate(x, y, z);
+    frameGeos.push(gg);
+  };
   const panesZ = [[R.z0, -1.9], [-0.5, R.z1]];
   for (const [za, zb] of panesZ) {
     const len = zb - za;
@@ -57,15 +64,15 @@ export function buildShell(scene, M) {
     glass.position.set(R.x0, R.h / 2, (za + zb) / 2);
     glass.renderOrder = 2;
     g.add(glass);
-    for (const z of [za, zb]) box(0.11, R.h, 0.12, M.frame, R.x0 + 0.02, R.h / 2, z, g);
-    box(0.09, 0.14, len, M.frame, R.x0 + 0.02, R.h - 0.07, (za + zb) / 2, g);
-    box(0.09, 0.07, len, M.frame, R.x0 + 0.02, 2.3, (za + zb) / 2, g);
-    box(0.1, 0.09, len, M.frame, R.x0 + 0.02, 0.045, (za + zb) / 2, g);
+    for (const z of [za, zb]) fbox(0.11, R.h, 0.12, R.x0 + 0.02, R.h / 2, z);
+    fbox(0.09, 0.14, len, R.x0 + 0.02, R.h - 0.07, (za + zb) / 2);
+    fbox(0.09, 0.07, len, R.x0 + 0.02, 2.3, (za + zb) / 2);
+    fbox(0.1, 0.09, len, R.x0 + 0.02, 0.045, (za + zb) / 2);
   }
   // extra mullions in the wide south pane
-  box(0.075, R.h, 0.07, M.frame, R.x0 + 0.02, R.h / 2, 1.75, g);
-  box(0.075, R.h, 0.07, M.frame, R.x0 + 0.02, R.h / 2, -3.0, g);
-  box(0.075, R.h, 0.07, M.frame, R.x0 + 0.02, R.h / 2, 0.8, g);
+  fbox(0.075, R.h, 0.07, R.x0 + 0.02, R.h / 2, 1.75);
+  fbox(0.075, R.h, 0.07, R.x0 + 0.02, R.h / 2, -3.0);
+  fbox(0.075, R.h, 0.07, R.x0 + 0.02, R.h / 2, 0.8);
 
   // ---- north glass wall
   const nz = R.z0;
@@ -74,10 +81,16 @@ export function buildShell(scene, M) {
   glassN.position.set(0, R.h / 2, nz);
   glassN.renderOrder = 2;
   g.add(glassN);
-  for (const x of [R.x0, -2.4, -1.2, 0, 1.2, 2.4, R.x1]) box(0.095, R.h, 0.09, M.frame, x, R.h / 2, nz + 0.02, g);
-  box(nLen, 0.14, 0.09, M.frame, 0, R.h - 0.07, nz + 0.02, g);
-  box(nLen, 0.07, 0.09, M.frame, 0, 2.3, nz + 0.02, g);
-  box(nLen, 0.09, 0.1, M.frame, 0, 0.045, nz + 0.02, g);
+  for (const x of [R.x0, -2.4, -1.2, 0, 1.2, 2.4, R.x1]) fbox(0.095, R.h, 0.09, x, R.h / 2, nz + 0.02);
+  fbox(nLen, 0.14, 0.09, 0, R.h - 0.07, nz + 0.02);
+  fbox(nLen, 0.07, 0.09, 0, 2.3, nz + 0.02);
+  fbox(nLen, 0.09, 0.1, 0, 0.045, nz + 0.02);
+  {
+    const gg = mergeGeometries(frameGeos, false);
+    const mm = new THREE.Mesh(gg, M.frame);
+    mm.castShadow = false; mm.receiveShadow = false;
+    g.add(mm);
+  }
 
   // structural corner columns between window banks
   box(0.2, R.h, 0.2, M.frame, R.x0 + 0.02, R.h / 2, R.z0 + 0.02, g);
