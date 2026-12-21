@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Three World Kit — Neon Penthouse Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <meta name="description" content="A neon-lit high-rise penthouse living room, modelled entirely in Three.js." />
+  <style>
+    :root { --ink: #e9e6f2; --dim: rgba(233,230,242,.55); --pink: #ff2f9e; --cyan: #37e6ff; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #05060b; overflow: hidden; }
+    body { font-family: 'Helvetica Neue', 'Inter', system-ui, -apple-system, sans-serif; color: var(--ink); }
+    #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .hud { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+    .brand { position: absolute; top: 28px; left: 32px; }
+    .brand .kicker { font: 600 10px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .34em; color: var(--cyan); text-transform: uppercase; opacity: .9; }
+    .brand h1 { margin: 10px 0 0; font-weight: 300; font-size: clamp(20px, 2.4vw, 32px); letter-spacing: .02em; line-height: 1.05; }
+    .brand h1 em { font-style: normal; color: var(--pink); }
+    .brand p { margin: 10px 0 0; font-size: 12px; letter-spacing: .06em; color: var(--dim); max-width: 330px; line-height: 1.6; }
+    .hint { position: absolute; left: 32px; bottom: 28px; font: 500 11px/1.6 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .16em; color: var(--dim); text-transform: uppercase; }
+    .hint b { color: var(--ink); font-weight: 500; }
+    .meta { position: absolute; right: 32px; bottom: 28px; text-align: right; font: 500 10px/1.9 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .18em; color: var(--dim); text-transform: uppercase; }
+    .meta span { color: var(--cyan); }
+    .frame { position: absolute; inset: 18px; border: 1px solid rgba(255,255,255,.09); border-radius: 3px; }
+    .corner { position: absolute; width: 18px; height: 18px; border-color: rgba(255,255,255,.35); border-style: solid; }
+    .c1 { top: 10px; left: 10px; border-width: 1px 0 0 1px; }
+    .c2 { top: 10px; right: 10px; border-width: 1px 1px 0 0; }
+    .c3 { bottom: 10px; left: 10px; border-width: 0 0 1px 1px; }
+    .c4 { bottom: 10px; right: 10px; border-width: 0 1px 1px 0; }
+    #loader { position: fixed; inset: 0; z-index: 5; background: #05060b; display: grid; place-items: center; transition: opacity .8s ease; }
+    #loader.done { opacity: 0; pointer-events: none; }
+    #loader .l { text-align: center; }
+    #loader .bar { width: 180px; height: 2px; margin: 18px auto 0; background: rgba(255,255,255,.12); overflow: hidden; }
+    #loader .bar i { display: block; height: 100%; width: 40%; background: linear-gradient(90deg, var(--pink), var(--cyan)); animation: slide 1.1s ease-in-out infinite; }
+    #loader .t { font: 600 10px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .4em; color: var(--dim); text-transform: uppercase; }
+    @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
+    body.shot .hud { display: none; }
+    body.shot #loader { display: none; }
+    @media (max-width: 640px) {
+      .brand { top: 18px; left: 18px; } .brand p { display: none; }
+      .hint { left: 18px; bottom: 18px; } .meta { right: 18px; bottom: 18px; }
+      .frame { inset: 10px; }
+    }
+  </style>
+  <script type="module" crossorigin src="/assets/index-Cw1C7-Xh.js"></script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div class="hud" id="hud">
+    <div class="frame"></div>
+    <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
+    <div class="brand">
+      <div class="kicker">Three World Kit · Procedural Interior</div>
+      <h1>Neon <em>Penthouse</em></h1>
+      <p>A high-rise living room built from primitives — glass, walnut, velvet and city light. No image assets; every surface and skyline is generated in the browser.</p>
+    </div>
+    <div class="hint"><b>Drag</b> to orbit &nbsp;·&nbsp; <b>Scroll</b> to zoom</div>
+    <div class="meta">pure three.js r170<br><span>ACES · bloom · lens</span></div>
+  </div>
+  <div id="loader"><div class="l"><div class="t">assembling city</div><div class="bar"><i></i></div></div></div>
+</body>
+</html>

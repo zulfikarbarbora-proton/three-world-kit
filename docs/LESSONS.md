@@ -1,0 +1,45 @@
+# Technical Lessons
+
+Patterns and pitfalls from building the neon penthouse demo. These are the things that are not obvious from the three.js docs.
+
+## Scene & materials
+- **Soft goods:** `RoundedBoxGeometry` for sofa/cushions/pouf; `LatheGeometry` for the pouf profile (close the top with a near-zero radius or it reads as a bowl); `ExtrudeGeometry` from a rounded-rect `Shape` for rug/table tops; a displaced `PlaneGeometry` for throw blankets.
+- **Fabric:** `MeshPhysicalMaterial` with sheen 0.15–0.25, sheenColor cool grey, roughness ~0.97, a fabric bump map. Higher sheen + point lights inside cushions = white blobs.
+- **Glass:** transparent `MeshPhysicalMaterial`, opacity ~0.05, envMapIntensity ~0.4, clearcoat ~0.3, `depthWrite: false`, `renderOrder` after the city. High env/opacity turns windows into pale mirrors and hides the city.
+- **Environment:** PMREM from a hand-built scene (dark background + coloured emissive panels) gives coloured reflections without shipping an HDR. `scene.environmentIntensity` 0.4–0.7.
+- **Canvas textures:** wood, rug, posters, city facades, neon signs, leaves. Use `SRGBColorSpace` for colour maps; `LinearSRGBColorSpace` for render-target textures.
+
+## Lighting
+- **Avoid a flat ambient.** Low ambient (0.1–0.3) + window RectAreaLights (cyan) + magenta LED points + a warm shadow-casting lamp spot + warm TV spill. Local pools and falloff read as a photo; uniform blue flood reads as a 3D demo.
+- **Bloom haze:** bright LED strips + low bloom threshold white out the whole ceiling. Keep bloom strength 0.3–0.45, threshold ≥0.9, and dim the LED materials. Diagnose by hiding the ceiling material — if the white persists, it's bloom, not the ceiling.
+- **Ceiling:** dark material (near 0x0e0c14) + a broad additive magenta wash; avoid visible downlights and blown ceilings.
+- **Warm/cool balance:** red mean is driven by lamp/TV/warm fills; green/blue by city/rect/ambient. Adjust the specific channel, not global exposure.
+
+## Camera & lens
+- Vertical FOV controls the ceiling band: narrower vertical FOV (e.g. 74° instead of 82°) + a high camera thins the ceiling. The band is set by the far ceiling edge relative to the view centre, not the ceiling material.
+- Ultra-wide photos need barrel distortion (`uv' = centre + p*(1 - k*r²)`, k 0.12–0.18). Barrel changes exposure — re-measure metrics.
+- Use `tools/project.mjs` to project named points before blaming the camera.
+
+## City
+- Layer: distant light-field planes (canvas dots, additive) → far silhouette ring → mid towers with emissive facade textures → near towers with larger windows → a close dark tower framing a window.
+- Facade texture: dark base, larger windows (e.g. 20×11 px with gaps), random lit/unlit floors, a few dark/bright bands; clone per building and vary repeat/offset. Emissive intensity 2.5–5 + bloom.
+- Add neon: horizontal bands, vertical edge strips, rooftop crowns, antennas with red lights, billboard planes with canvas neon text, orange highway light-trail ribbons, warm/cool haze planes, `FogExp2`.
+- Sky: shader gradient dark navy → magenta horizon → warm glow; mountains as a jagged ring.
+- Dark foreground towers can block the city and make it too dark — remove them if the windows lose their cyan.
+
+## Pure-3D screens
+- Render a mini scene (sky shader + sun + silhouettes + water) to a `WebGLRenderTarget` and map it on the TV; `target.texture.colorSpace = LinearSRGBColorSpace`. Tint/warm the screen material; keep it as a focal light (add a warm RectAreaLight spill).
+
+## Post
+- `EffectComposer`: RenderPass → `UnrealBloomPass` → custom `ShaderPass` (barrel, chromatic aberration, contrast/saturation, split-tone lift/tint, vignette, grain) → `OutputPass`. ACES tone mapping, exposure 0.9–1.1.
+- Keep the grade subtle; the scene lighting should do the work.
+
+## Performance & deploy
+- 1 MB JS / ~303 KB gzip; many lights are the main cost. Cap DPR (1.5–1.6), limit shadow-casting lights to 1–2, keep the city emissive-only.
+- Static build needs no runtime deps; ship `dist/` with a zero-dep static server. See `docs/DEPLOY.md`.
+
+## Iteration pitfalls
+- **Oscillation:** after any lighting change, compare region means; if it overshoots, revert to the last metrics-good state and change one variable.
+- **Image budget:** ~20 reads per round; use metrics/pixel sampling for routine tuning.
+- **VLM limits:** a text VLM can miss bloom at low res and hallucinate "no bloom"; verify with pixels.
+- **Sub-agents can't see images:** keep visual judgment on the main thread.

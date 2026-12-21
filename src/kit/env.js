@@ -1,0 +1,27 @@
+import * as THREE from 'three';
+
+// A small hand-built environment scene -> PMREM -> scene.environment.
+// Gives PBR materials colored reflections/IBL without shipping an HDR file.
+export function installEnvironment(renderer, scene, { intensity = 0.45 } = {}) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x05060c);
+  const panel = (color, strength, w, h, x, y, z, ry = 0, rx = 0) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(strength), side: THREE.DoubleSide })
+    );
+    m.position.set(x, y, z);
+    m.rotation.set(rx, ry, 0);
+    envScene.add(m);
+  };
+  panel(0xff2f9e, 4.0, 8, 2, 0, 4, -6);                 // magenta ceiling strip
+  panel(0x35d8ff, 3.0, 10, 5, -6, 1, -2, Math.PI / 2);   // cyan window
+  panel(0xffb070, 2.2, 3, 2, 5, 2, 2, -Math.PI / 2);     // warm lamp
+  panel(0x2244aa, 1.2, 30, 30, 0, -6, 0, 0, Math.PI / 2); // blue floor
+  panel(0x37e6ff, 2.0, 30, 3, 0, -1, -12);                // cyan horizon band
+  const envRT = pmrem.fromScene(envScene, 0.02);
+  scene.environment = envRT.texture;
+  scene.environmentIntensity = intensity;
+  return envRT.texture;
+}
