@@ -11,26 +11,26 @@ export function createMaterials() {
   const M = {};
 
   M.floor = new THREE.MeshPhysicalMaterial({
-    map: wood, color: 0xd0b098, roughness: 0.55, roughnessMap: woodRough, metalness: 0.12, envMapIntensity: 1.5, clearcoat: 0.5, clearcoatRoughness: 0.3
+    map: wood, color: 0xd0b098, roughness: 0.5, roughnessMap: woodRough, metalness: 0.12, envMapIntensity: 2.0, clearcoat: 0.7, clearcoatRoughness: 0.25
   });
 
-  M.ceiling = new THREE.MeshStandardMaterial({ color: 0x5f5969, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.18 });
+  M.ceiling = new THREE.MeshStandardMaterial({ color: 0x423d4d, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.18 });
   M.wall = new THREE.MeshStandardMaterial({ color: 0x8a8292, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.3 });
   M.wallWarm = new THREE.MeshStandardMaterial({ color: 0x8a7e78, roughness: 0.94 });
   M.frame = new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.45, metalness: 0.4, envMapIntensity: 0.9 });
   M.glass = new THREE.MeshPhysicalMaterial({
-    color: 0x9fd8ff, roughness: 0.04, metalness: 0.0, transparent: true, opacity: 0.07,
+    color: 0x9fd8ff, roughness: 0.04, metalness: 0.0, transparent: true, opacity: 0.05,
     envMapIntensity: 0.9, side: THREE.DoubleSide, depthWrite: false,
     clearcoat: 0.3, clearcoatRoughness: 0.2
   });
   M.balconyGlass = new THREE.MeshPhysicalMaterial({
     color: 0x8fc8e8, roughness: 0.08, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4
   });
-  M.rug = new THREE.MeshStandardMaterial({ map: rug, color: 0xb0a89c, roughness: 0.98, metalness: 0, normalMap: fabricN, normalScale: new THREE.Vector2(0.18, 0.18), bumpMap: rug, bumpScale: 0.015 });
+  M.rug = new THREE.MeshStandardMaterial({ map: rug, color: 0xa4aab6, roughness: 0.98, metalness: 0, normalMap: fabricN, normalScale: new THREE.Vector2(0.18, 0.18), bumpMap: rug, bumpScale: 0.015 });
 
-  M.sofa = new THREE.MeshPhysicalMaterial({ color: 0x66718a, roughness: 0.96, metalness: 0.0, bumpMap: fabric, bumpScale: 0.02, normalMap: fabricN, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 1.1, sheen: 0.22, sheenColor: new THREE.Color(0x9fb0d0), sheenRoughness: 0.9 });
+  M.sofa = new THREE.MeshPhysicalMaterial({ color: 0x59647c, roughness: 0.98, metalness: 0.0, bumpMap: fabric, bumpScale: 0.035, normalMap: fabricN, normalScale: new THREE.Vector2(0.55, 0.55), envMapIntensity: 0.6, sheen: 0.16, sheenColor: new THREE.Color(0x9fb0d0), sheenRoughness: 0.9 });
   M.sofaDark = new THREE.MeshStandardMaterial({ color: 0x636d88, roughness: 0.95, bumpMap: fabric, bumpScale: 0.012 });
-  M.sofaLight = new THREE.MeshPhysicalMaterial({ color: 0x8e98a9, roughness: 0.98, bumpMap: fabric, bumpScale: 0.03, sheen: 0.14, sheenColor: new THREE.Color(0xa8b8d8), sheenRoughness: 0.9 });
+  M.sofaLight = new THREE.MeshPhysicalMaterial({ color: 0x828ca0, roughness: 0.99, bumpMap: fabric, bumpScale: 0.045, normalMap: fabricN, normalScale: new THREE.Vector2(0.5, 0.5), envMapIntensity: 0.5, sheen: 0.1, sheenColor: new THREE.Color(0xa8b8d8), sheenRoughness: 0.9 });
   M.throw = new THREE.MeshStandardMaterial({ color: 0x8a95ab, roughness: 1.0, bumpMap: fabric, bumpScale: 0.02, side: THREE.DoubleSide });
   M.orange = new THREE.MeshStandardMaterial({ color: 0xcf4a22, roughness: 0.82, bumpMap: fabric, bumpScale: 0.01 });
   M.orangeDeep = new THREE.MeshStandardMaterial({ color: 0xa8321a, roughness: 0.8 });
@@ -57,7 +57,7 @@ export function createMaterials() {
   M.bottleAmber = new THREE.MeshPhysicalMaterial({ color: 0x7a3a10, roughness: 0.12, transparent: true, opacity: 0.6, envMapIntensity: 1.5 });
   M.bottleClear = new THREE.MeshPhysicalMaterial({ color: 0xcfd8dd, roughness: 0.08, transparent: true, opacity: 0.35, envMapIntensity: 1.6 });
 
-  M.ledPink = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2f9e).multiplyScalar(1.25) });
+  M.ledPink = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2f9e).multiplyScalar(1.7) });
   M.ledWarm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb066).multiplyScalar(2.2) });
   M.downlight = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd9a8).multiplyScalar(1.3) });
   M.screen = new THREE.MeshBasicMaterial({ color: 0x05070a });

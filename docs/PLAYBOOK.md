@@ -79,3 +79,13 @@ Coplanar polygons look fine in a still frame and shimmer as soon as the camera m
 ## 12. Measuring before cutting lights
 - The 37-light rig (26 point lights) measured only ~10% of the scene pass in this scene, so it was kept. Measure with a sustained synchronous render loop (lights on vs key rig only) before consolidating: fewer lights recompiles every material program and can change the tuned look for a small win.
 - If a scene really has 100+ lights, consolidate into emissive geometry + a few key lights, and pre-warm both variants (`renderer.compileAsync`) so the tier switch does not stall.
+
+
+## 13. GI for a static scene: bake the room environment
+- Real GI is not available in WebGL; the cheapest convincing approximation for a static interior is a **baked room environment**: `CubeCamera` at the room's centre → `PMREMGenerator.fromCubemap` → `scene.environment`. Every PBR surface then picks up the room's own colours (magenta LED, cyan city, warm lamp) and the glossy floor reflects the room instead of a studio env.
+- **Order matters**: bake after lights, materials and geometry exist. Baking before the lights captures an unlit room and everything goes dark.
+- Tune `scene.environmentIntensity` (1.25–1.8 typical); combine with a modest ambient/hemisphere for base brightness, because a night room's occluded IBL is dark.
+- **AO**: SSAO defaults (min 0.002 / max 0.08) only darken tight contacts. For room-scale contact shadows use `maxDistance ≈ 0.35`, `minDistance ≈ 0.001`; GTAO (`GTAOPass`) is the higher-quality option. Prove AO is doing something with an on/off diff (report % pixels changed) — do not trust the eye at low res.
+- **Region table beats the mean**: mean RGB hides opposite errors. The 4×3 region table pinpointed "city through the window too dark and cyan-deficient" while "sofa/floor too bright and blue" — different fixes, both invisible in the global mean.
+- **Camera framing math**: the visible ceiling band is set by height/pitch/fov — the top of frame hits the ceiling at `h / tan(topAngle)`. For a thin band like the reference: eye-level 1.5 m, target at floor level ~4 m ahead (pitch ~19–24° down), fov 74. This one change was worth more than any material tweak.
+- **City layers must be sized to the visible band**: at a downward pitch only towers whose tops land within ~0–18° above the horizon are seen; a "very tall wall" above that band is invisible. Add a mid-tall layer (tops 105–160 m at 95–155 m distance).

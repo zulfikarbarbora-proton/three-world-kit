@@ -25,3 +25,36 @@ export function installEnvironment(renderer, scene, { intensity = 0.45 } = {}) {
   scene.environmentIntensity = intensity;
   return envRT.texture;
 }
+
+// bakeRoomEnvironment — capture the *actual lit room* into a cubemap and PMREM it,
+// then use it as scene.environment. This is the cheapest real "GI" for a static
+// scene: the magenta LED wash, cyan city light and warm lamp spill bleed into every
+// PBR material (and the glossy floor reflects the room instead of a studio env).
+//
+//   const baked = bakeRoomEnvironment(renderer, scene, { position: [0, 1.4, 0.3] });
+//   scene.environment = baked.texture; scene.environmentIntensity = 1;
+//
+// One-time cost (6 cubemap faces + PMREM). Re-bake only when lighting/geometry
+// changes. `far` must include the emissive geometry you want in the IBL.
+export function bakeRoomEnvironment(renderer, scene, {
+  position = [0, 1.4, 0.3], resolution = 128, far = 500, intensity = 1
+} = {}) {
+  const cubeRT = new THREE.WebGLCubeRenderTarget(resolution, {
+    type: THREE.HalfFloatType, generateMipmaps: false
+  });
+  const cam = new THREE.CubeCamera(0.1, far, cubeRT);
+  cam.position.set(position[0], position[1], position[2]);
+  scene.add(cam);
+  const prevEnv = scene.environment;
+  cam.update(renderer, scene);
+  scene.remove(cam);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envRT = pmrem.fromCubemap(cubeRT.texture);
+  pmrem.dispose();
+  scene.environment = envRT.texture;
+  scene.environmentIntensity = intensity;
+  return {
+    texture: envRT.texture, cubemap: cubeRT.texture, previous: prevEnv,
+    dispose() { envRT.dispose(); cubeRT.dispose(); }
+  };
+}

@@ -434,3 +434,17 @@ export function woodRoughness() {
   t.anisotropy = 8;
   return t;
 }
+
+// soft additive ribbon used as a cheap halo around LED strips
+export function ledGlowTexture() {
+  const c = canvas(64, 256), x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 64, 0);
+  g.addColorStop(0, 'rgba(255,47,158,0)');
+  g.addColorStop(0.35, 'rgba(255,47,158,0.55)');
+  g.addColorStop(0.5, 'rgba(255,120,200,0.95)');
+  g.addColorStop(0.65, 'rgba(255,47,158,0.55)');
+  g.addColorStop(1, 'rgba(255,47,158,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 256);
+  const t = tex(c, 1, 1);
+  return t;
+}

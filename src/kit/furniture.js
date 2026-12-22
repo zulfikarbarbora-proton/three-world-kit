@@ -218,8 +218,12 @@ export function buildTvWall(scene, M, tvTexture) {
 
   // TV
   const tv = new THREE.Group(); tv.position.set(x - 0.06, 0.9, cz); tv.rotation.y = -Math.PI / 2; g.add(tv);
-  rounded(2.5, 1.3, 0.05, 0.01, M.tvFrame, 0, 0, 0, tv);
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.38, 1.18), new THREE.MeshBasicMaterial({ map: tvTexture, toneMapped: false, color: new THREE.Color(1.55, 1.15, 0.9) }));
+  // dark backing slightly larger than the frame: separates the TV from the
+  // bright wall it sits on (the ref TV reads as a dark slab with a lit screen)
+  const backing = new THREE.Mesh(new THREE.PlaneGeometry(2.95, 1.6), new THREE.MeshBasicMaterial({ color: 0x05060a }));
+  backing.position.z = -0.012; tv.add(backing);
+  rounded(2.8, 1.42, 0.05, 0.01, M.tvFrame, 0, 0, 0, tv);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.68, 1.3), new THREE.MeshBasicMaterial({ map: tvTexture, toneMapped: false, color: new THREE.Color(1.45, 1.2, 1.0) }));
   screen.position.z = 0.03; tv.add(screen);
   const glow = new THREE.PointLight(0xff5a3c, 2.0, 3.5, 2.0);
   glow.position.set(x - 0.6, 1.5, cz); g.add(glow);

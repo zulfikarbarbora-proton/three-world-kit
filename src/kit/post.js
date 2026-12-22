@@ -5,6 +5,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 
 export function createPost(renderer, scene, camera, opts = {}) {
   const size = renderer.getSize(new THREE.Vector2());
@@ -20,14 +21,26 @@ export function createPost(renderer, scene, camera, opts = {}) {
     // ssaoScale < 1 renders the AO at lower resolution (upscaled by sampling):
     // a big win on mobile/integrated GPUs at almost no visible cost in a still.
     const sc = Math.max(0.25, Math.min(1, opts.ssaoScale ?? 1));
-    ssao = new SSAOPass(scene, camera, Math.round(size.x * sc), Math.round(size.y * sc), 8);
-    if (sc !== 1) {
-      const orig = ssao.setSize.bind(ssao);
-      ssao.setSize = (w, h) => orig(Math.round(w * sc), Math.round(h * sc));
+    if ((opts.ao ?? 'ssao') === 'gtao') {
+      // ground-truth AO: broader, more stable contact shadows than SSAO
+      ssao = new GTAOPass(scene, camera, Math.round(size.x * sc), Math.round(size.y * sc));
+      if (sc !== 1) {
+        const orig = ssao.setSize.bind(ssao);
+        ssao.setSize = (w, h) => orig(Math.round(w * sc), Math.round(h * sc));
+      }
+      ssao.output = GTAOPass.OUTPUT.Default;
+      ssao.blendIntensity = opts.aoStrength ?? 1;
+    } else {
+      ssao = new SSAOPass(scene, camera, Math.round(size.x * sc), Math.round(size.y * sc), opts.aoRadius ?? 8);
+      if (sc !== 1) {
+        const orig = ssao.setSize.bind(ssao);
+        ssao.setSize = (w, h) => orig(Math.round(w * sc), Math.round(h * sc));
+      }
+      // room-scale AO: the default 2 mm/8 cm range only darkens tight contacts
+      ssao.kernelRadius = opts.aoRadius ?? 8;
+      ssao.minDistance = opts.aoMin ?? 0.001;
+      ssao.maxDistance = opts.aoMax ?? 0.35;
     }
-    ssao.kernelRadius = 6;
-    ssao.minDistance = 0.002;
-    ssao.maxDistance = 0.08;
     composer.addPass(ssao);
   }
 
@@ -40,10 +53,10 @@ export function createPost(renderer, scene, camera, opts = {}) {
       uBarrel: { value: opts.barrel ?? 0.13 },
       uVignette: { value: 0.34 },
       uAberration: { value: 0.0035 },
-      uSat: { value: 1.08 },
+      uSat: { value: 1.1 },
       uContrast: { value: 1.05 },
       uLift: { value: new THREE.Vector3(0.022, 0.028, 0.05) },
-      uTint: { value: new THREE.Vector3(0.012, -0.001, 0.01) },
+      uTint: { value: new THREE.Vector3(0.02, 0.0, 0.012) },
       uSharpen: { value: opts.sharpen ?? 0.18 }
     },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,

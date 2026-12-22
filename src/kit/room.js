@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { posterMountain, posterOrange, neonSign, ledWashTexture } from './textures.js';
+import { posterMountain, posterOrange, neonSign, ledWashTexture, ledGlowTexture } from './textures.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const ROOM = { x0: -3.6, x1: 3.6, z0: -3.3, z1: 3.3, h: 3.0 };
@@ -125,9 +125,20 @@ export function buildCeiling(scene, M) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M.ledPink);
     m.position.set(x, y, z); g.add(m); return m;
   };
-  led(0.05, 0.03, 6.3, R.x0 + 0.11, R.h - 0.13, 0);
-  led(6.8, 0.03, 0.05, 0, R.h - 0.13, R.z0 + 0.11);
-  led(0.05, 0.03, 6.2, R.x1 - 0.11, R.h - 0.13, 0);
+  // additive glow ribbons around the LED strips: a thick halo without raising
+  // global bloom (which would blow the whole room's highlights)
+  const glowTex = ledGlowTexture();
+  const glowMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const glowStrip = (w, h, d, x, y, z, ry = 0) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glowMat);
+    m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m;
+  };
+  led(0.07, 0.045, 6.3, R.x0 + 0.11, R.h - 0.13, 0);
+  led(6.8, 0.045, 0.07, 0, R.h - 0.13, R.z0 + 0.11);
+  led(0.07, 0.045, 6.2, R.x1 - 0.11, R.h - 0.13, 0);
+  glowStrip(0.9, 6.3, 0, R.x0 + 0.5, R.h - 0.15, 0, Math.PI / 2);
+  glowStrip(6.8, 0.9, 0, 0, R.h - 0.15, R.z0 + 0.5, 0);
+  glowStrip(0.9, 6.2, 0, R.x1 - 0.5, R.h - 0.15, 0, Math.PI / 2);
 
   const warm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 1.4), M.ledWarm);
   warm.position.set(R.x0 + 0.115, R.h - 0.155, -1.0); g.add(warm); // offset from the pink LED: no coplanar side faces
@@ -219,7 +230,7 @@ export function buildWallArt(scene, M, lights) {
   const bulb = new THREE.PointLight(0xffa95e, 0.3, 3.5, 1.9);
   bulb.position.set(lampX, 1.46, lampZ); g.add(bulb);
   if (lights) lights.push(bulb);
-  const spot = new THREE.SpotLight(0xffb070, 1.8, 4.5, 1.2, 0.8, 1.5);
+  const spot = new THREE.SpotLight(0xffb070, 2.4, 5.5, 1.25, 0.8, 1.35);
   spot.position.set(lampX + 0.04, 1.48, lampZ);
   spot.target.position.set(R.x0, 1.45, -0.6);
   spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0015;

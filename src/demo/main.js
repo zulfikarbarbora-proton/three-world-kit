@@ -4,7 +4,7 @@ import {
   createMaterials, buildShell, buildCeiling, buildStairs, buildWallArt, buildBar, ROOM,
   buildSofa, buildRug, buildTable, buildPouf, buildTvWall, buildMonitor, palm, planterLedge, buildDecor,
   buildSky, buildMountains, buildCity, buildAtmosphere, createTVScene, createPost,
-  installEnvironment, createLighting, createQualityDirector, cacheStaticShadows, batchGroups
+  installEnvironment, bakeRoomEnvironment, createLighting, createQualityDirector, cacheStaticShadows, batchGroups
 } from '../kit/index.js';
 
 const q = new URLSearchParams(location.search);
@@ -35,9 +35,9 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x05070d);
 
-const camera = new THREE.PerspectiveCamera(parseFloat(q.get('fov') || '79'), innerWidth / innerHeight, 0.05, 900);
-const camPos = new THREE.Vector3(-0.4, 1.38, 2.15);
-const tgt = new THREE.Vector3(0.55, 0.9, -2.3);
+const camera = new THREE.PerspectiveCamera(parseFloat(q.get('fov') || '74'), innerWidth / innerHeight, 0.05, 900);
+const camPos = new THREE.Vector3(-0.35, 1.5, 2.0);
+const tgt = new THREE.Vector3(0.5, 0.0, -2.3);
 if (q.get('cam')) camPos.fromArray(q.get('cam').split(',').map(Number));
 if (q.get('tgt')) tgt.fromArray(q.get('tgt').split(',').map(Number));
 camera.position.copy(camPos);
@@ -45,6 +45,7 @@ camera.lookAt(tgt);
 
 // ---------------------------------------------------------------- environment (reflections)
 installEnvironment(renderer, scene, { intensity: 0.7 });
+
 
 // ---------------------------------------------------------------- lights
 createLighting(scene, { low: LOW });
@@ -72,6 +73,18 @@ palm(scene, M, -1.35, -2.9, 1.05);
 palm(scene, M, -3.25, 0.75, 0.65, M.potWhite);
 planterLedge(scene, M);
 buildDecor(scene, M);
+
+// baked GI approximation: the fully lit room becomes the IBL (magenta LED, cyan
+// city and warm lamp bleed into every PBR surface and the glossy floor). Must run
+// after lights + materials + geometry exist, otherwise you bake an unlit room.
+const BAKE = q.get('bake') !== '0';
+if (BAKE) {
+  const baked = bakeRoomEnvironment(renderer, scene, {
+    position: [0, 1.35, 0.25], resolution: 128, far: 500,
+    intensity: parseFloat(q.get('bakeint') || '1.5')
+  });
+  window.__bakedEnv = baked;
+}
 
 // batch static meshes: one draw per material+shadow flags inside each group
 const BATCH = q.get('batch') !== '0';
@@ -117,12 +130,16 @@ const post = NO_POST ? null : createPost(renderer, scene, camera, {
   barrel: parseFloat(q.get('barrel') || '0.24'),
   ssao: SSAO,
   ssaoScale: SHOT ? 1 : parseFloat(q.get('ssaoscale') || '0.5'),
+  ao: q.get('ao') || 'ssao',
+  aoRadius: parseFloat(q.get('aoradius') || '8'),
+  aoMax: parseFloat(q.get('aomax') || '0.35'),
+  aoStrength: parseFloat(q.get('aostrength') || '1'),
   bloom: q.get('bloom') !== '0'
 });
 if (post) {
   if (post.bloom) {
-    post.bloom.strength = parseFloat(q.get('bloom') || '0.38');
-    post.bloom.threshold = 1.0;
+    post.bloom.strength = parseFloat(q.get('bloom') || '0.42');
+    post.bloom.threshold = 0.98;
   }
 }
 

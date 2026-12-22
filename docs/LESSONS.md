@@ -83,3 +83,12 @@ Patterns and pitfalls from building the neon penthouse demo. These are the thing
 - **AO resolution scale** (`ssaoScale 0.35–0.5`) is a cheap ~40% composer win; keep 1.0 for final stills.
 - **Camera changes can make a city look worse without touching it**: a lower/level camera sees a thinner city band and more sky. Diagnose framing before re-tuning materials — that was the real cause of the "city got worse" regression.
 - **Fine-grid facades backfire**: mullion + slab lines on the facade texture turned dense lit windows into a flat panel at distance (moiré). Bright, sparse-ish windows + emissive bloom + foreground silhouettes + a horizon glow band read as a city.
+
+
+## Baked GI, AO control, lighting audit (v0.6.0)
+- **Baked room env is the single biggest lighting win**: p5 (crushed blacks) went 0.09 → 0.11 = reference; colour bleed appears on every material. Bake after lights/materials/geometry.
+- **AO was effectively off**: SSAO 2 mm/8 cm range is invisible; widen to 0.35 m. Verify with an on/off diff (7.8% of pixels changed) rather than by eye.
+- **Global metrics lie locally**: mean RGB 0.249/0.283/0.454 looked "fine" while the region table showed the window city at 0.13 green vs the reference 0.48 and the sofa/floor 0.45 green vs 0.14. Fix per-region, not per-image.
+- **Framing beats materials**: eye-level 1.5 m with a ~20° downward pitch thinned the ceiling band and put the sofa in the foreground — MAE improved more than any material change.
+- **SwiftShader per-shot noise**: p50 varies ±0.03 between identical renders. Never micro-tune on a single shot; use region means and control diffs.
+- **Tall towers can be invisible**: at a downward pitch, towers taller than ~18° above the horizon fall outside the frame; size skyline layers to the visible band.

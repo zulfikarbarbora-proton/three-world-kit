@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here. The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
+## [0.6.0] - 2026-12-22 — baked GI, AO quality control, lighting audit
+### Added
+- **`bakeRoomEnvironment()`** (`src/kit/env.js`) — captures the *fully lit room* with a CubeCamera, PMREMs it and uses it as `scene.environment`: the cheapest real GI for a static scene. Magenta LED / cyan city / warm lamp bleed into every PBR surface and the glossy floor, and it lifts crushed blacks (demo p5 0.11 = reference 0.11). Must run after lights + materials + geometry exist. `?bake=0`, `?bakeint=`.
+- **AO quality control**: `?ao=ssao|gtao|none`, `?aomax=`, `?aoradius=`, `?aostrength=`. SSAO's default 2 mm / 8 cm range darkens almost nothing — room-scale AO needs `maxDistance ≈ 0.35`. GTAO (`GTAOPass`) available for higher quality.
+- **LED glow ribbons** (`ledGlowTexture`) — additive halo planes around LED strips: a thick glow without raising global bloom (which would blow the room's highlights).
+### Changed
+- **Camera**: eye-level 1.5 m with a downward pitch and fov 74 (thin ceiling band, sofa in the foreground, rug filling the bottom) — MAE 0.233 → 0.232 with p50 matching the reference; the framing was a bigger lever than any material.
+- **City**: mid-tall layer sized to the *visible band* (tops 0–18° above the horizon); a "tall wall" above the band is invisible at a downward pitch.
+- **PBR**: darker sofa fabric with visible normal/bump and lower env intensity (0.6), floor clearcoat 0.7 + env 2.0 for room reflections, bigger TV with a dark backing.
+### Measured
+- AO on/off diff: 7.8% of pixels change >8 (SSAO wide); the old tight range was visually negligible.
+- Baked GI: p5 0.11 (matches reference), MAE 0.233 → 0.232 with the camera.
+- **Per-shot metric noise in SwiftShader is ±0.03 on p50** — never micro-tune on single shots.
+
 ## [0.5.0] - 2026-12-22 — static batching + AO resolution scaling
 ### Added
 - **`src/kit/batch.js`** — `batchGroup(group)` / `batchGroups(scene, names)`: merges a group's static meshes into one mesh per material + shadow flags, baking world transforms into the geometry and preserving the group and material (so `?hide=` and `?hideMat=` still work). Skips meshes with children, skinned/morph geometry, blending-only materials (glass, additive glow) and `renderOrder>0`; alpha-test cutouts (foliage) do merge. **Draw calls 252 → 120 (−52%), meshes 343 → 203** on the demo.

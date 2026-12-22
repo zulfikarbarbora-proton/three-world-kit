@@ -180,6 +180,26 @@ export function buildCity(scene, M) {
       { crown: i % 3 === 0, band: i % 4 === 0, edge: i % 5 === 0, antenna: i % 6 === 0, dim: i % 4 === 1 });
   }
 
+  // mid-tall layer: tops land inside the visible band (0-18 deg above the horizon),
+  // which is what actually fills the window at a downward camera pitch
+  const midAngles = [0.9, 0.96, 1.02, 1.08, 1.14, 1.2, 1.26, 1.32, 1.38, 1.44, 1.5, 1.56, 1.62, 1.68, 1.74, 1.8, 1.86, 1.92, 1.98, 0.84].map(a => a * Math.PI);
+  for (let i = 0; i < midAngles.length; i++) {
+    const dist = 95 + r() * 60;
+    const h = 105 + r() * 55;
+    makeBuilding(dist, midAngles[i] + r() * 0.04, 12 + r() * 10, 11 + r() * 9, h, i % palettes.length,
+      { crown: i % 4 === 0, band: i % 5 === 0, edge: i % 6 === 0, dim: i % 3 === 1 });
+  }
+
+  // skyline wall: very tall far towers so the city fills the window to the top
+  // (otherwise a dark sky band sits above the skyline, unlike the reference)
+  const tallAngles = [0.95, 1.06, 1.17, 1.28, 1.39, 1.5, 1.61, 1.72, 1.83, 1.94].map(a => a * Math.PI);
+  for (let i = 0; i < tallAngles.length; i++) {
+    const dist = 130 + r() * 70;
+    const h = 170 + r() * 90;
+    makeBuilding(dist, tallAngles[i] + r() * 0.04, 16 + r() * 14, 14 + r() * 12, h, i % palettes.length,
+      { crown: i % 2 === 0, band: i % 3 === 0, antenna: i % 4 === 0, dim: i % 3 === 1 });
+  }
+
   // hero towers rising above the horizon, directly in the view
   makeBuilding(120, Math.PI * 1.24, 22, 20, 142, 2, { crown: true, band: true, edge: true, antenna: true });
   makeBuilding(150, Math.PI * 1.46, 20, 18, 166, 4, { crown: true, band: true, edge: true, antenna: true });
@@ -208,7 +228,7 @@ export function buildCity(scene, M) {
       const g = mergeGeometries(buckets[i], false);
       const mat = new THREE.MeshStandardMaterial({
         map: palettes[i], emissiveMap: palettes[i], emissive: 0xffffff,
-        emissiveIntensity: 4.6, color: 0xb8c0d4, roughness: 0.8, metalness: 0.1
+        emissiveIntensity: 5.4, color: 0xc0d0e0, roughness: 0.8, metalness: 0.1
       });
       const m = new THREE.Mesh(g, mat);
       m.castShadow = false; m.receiveShadow = false;
@@ -272,7 +292,7 @@ export function buildCity(scene, M) {
     x.fillStyle = g; x.fillRect(0, 0, 256, 128);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
-  const glowMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const glowMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   const glowN = new THREE.Mesh(new THREE.PlaneGeometry(680, 150), glowMat);
   glowN.position.set(-50, -22, -250); city.add(glowN);
   const glowW = new THREE.Mesh(new THREE.PlaneGeometry(520, 130), glowMat);
