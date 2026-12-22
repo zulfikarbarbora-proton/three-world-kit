@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
+## [0.5.0] - 2026-12-22 — static batching + AO resolution scaling
+### Added
+- **`src/kit/batch.js`** — `batchGroup(group)` / `batchGroups(scene, names)`: merges a group's static meshes into one mesh per material + shadow flags, baking world transforms into the geometry and preserving the group and material (so `?hide=` and `?hideMat=` still work). Skips meshes with children, skinned/morph geometry, blending-only materials (glass, additive glow) and `renderOrder>0`; alpha-test cutouts (foliage) do merge. **Draw calls 252 → 120 (−52%), meshes 343 → 203** on the demo.
+- **SSAO resolution scaling** (`createPost({ ssaoScale })`, `?ssaoscale=`): renders AO at a fraction of the frame and upscales — ~40% cheaper composer at 0.35. Interactive default 0.5, still frames 1.0.
+### Changed
+- City: reverted the fine-grid facade experiment (20×11 px windows, emissive 4.6, haze 0.16) and added tall close towers, dark foreground silhouettes and a horizon light-pollution glow band — depth instead of a flat wall of dots.
+- TV screen brighter with more silhouette structure; less wall spill; warmer sofa key and rug.
+### Measured
+- Light rig (37 lights, 26 point): only ~10% of the scene pass → kept (consolidating would recompile every program for a small win).
+- Batch visual neutrality verified with a control diff: two identical unbatched renders differ by 1.8 mean abs (SwiftShader AA/bloom noise), batched vs unbatched 2.6 — batching is neutral within render noise.
+
 ## [0.4.0] - 2026-12-22 — real-time architecture + z-fighting audit
 ### Added
 - **`src/kit/quality.js`** — `createQualityDirector`: renders the cheapest pass while the camera moves (no SSAO/bloom, lower DPR, grade kept so the image does not pop) and settles to **one full-quality still frame** after ~220 ms idle, then stops rendering entirely (render-on-demand for static scenes). `?settle=0` restores the old continuous loop; `?mdpr=`, `?sdpr=`, `?settlems=` tune it.

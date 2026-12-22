@@ -126,7 +126,7 @@ export function buildCity(scene, M) {
     const z = Math.sin(angle) * dist;
     const rot = opts.rot ?? r() * Math.PI;
     const geo = new THREE.BoxGeometry(width, height, depth);
-    const rw = Math.max(1, Math.round(width / 7)), rh = Math.max(1, Math.round(height / 16));
+    const rw = Math.max(1, Math.round(width / 4.5)), rh = Math.max(1, Math.round(height / 12));
     const ox = r(), oy = r();
     const uv = geo.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * rw + ox, uv.getY(i) * rh + oy);
@@ -171,6 +171,15 @@ export function buildCity(scene, M) {
     const h = 58 + r() * 62;
     makeBuilding(dist, nearAngles[i] + r() * 0.08, 13 + r() * 12, 13 + r() * 11, h, i, { crown: true, band: i % 2 === 0, edge: i % 3 === 0, antenna: i % 4 === 0 });
   }
+  // close cluster: tall towers that fill the window band above the horizon (parallax)
+  const closeAngles = [0.95, 1.08, 1.22, 1.36, 1.5, 1.64, 1.78, 1.92].map(a => a * Math.PI);
+  for (let i = 0; i < closeAngles.length; i++) {
+    const dist = 72 + r() * 34;
+    const h = 100 + r() * 65;
+    makeBuilding(dist, closeAngles[i] + r() * 0.05, 9 + r() * 9, 8 + r() * 7, h, i % palettes.length,
+      { crown: i % 3 === 0, band: i % 4 === 0, edge: i % 5 === 0, antenna: i % 6 === 0, dim: i % 4 === 1 });
+  }
+
   // hero towers rising above the horizon, directly in the view
   makeBuilding(120, Math.PI * 1.24, 22, 20, 142, 2, { crown: true, band: true, edge: true, antenna: true });
   makeBuilding(150, Math.PI * 1.46, 20, 18, 166, 4, { crown: true, band: true, edge: true, antenna: true });
@@ -199,7 +208,7 @@ export function buildCity(scene, M) {
       const g = mergeGeometries(buckets[i], false);
       const mat = new THREE.MeshStandardMaterial({
         map: palettes[i], emissiveMap: palettes[i], emissive: 0xffffff,
-        emissiveIntensity: 3.2, color: 0xb8c0d4, roughness: 0.8, metalness: 0.1
+        emissiveIntensity: 4.6, color: 0xb8c0d4, roughness: 0.8, metalness: 0.1
       });
       const m = new THREE.Mesh(g, mat);
       m.castShadow = false; m.receiveShadow = false;
@@ -209,13 +218,30 @@ export function buildCity(scene, M) {
       const g = mergeGeometries(dimBuckets[i], false);
       const mat = new THREE.MeshStandardMaterial({
         map: palettes[i], emissiveMap: palettes[i], emissive: 0xffffff,
-        emissiveIntensity: 0.65, color: 0x6a7488, roughness: 0.85, metalness: 0.1
+        emissiveIntensity: 0.9, color: 0x6a7488, roughness: 0.85, metalness: 0.1
       });
       const m = new THREE.Mesh(g, mat);
       m.castShadow = false; m.receiveShadow = false;
       city.add(m);
     }
   }
+  // ---- dark foreground silhouettes: near towers with no emissive, so the bright
+  // city behind them reads as depth instead of a flat wall of dots
+  const silGeos = [];
+  const sil = [[1.02, 30, 9, 42], [1.18, 24, 6, 30], [1.34, 36, 11, 56], [1.52, 28, 7, 36], [1.70, 33, 8, 48], [1.88, 26, 6, 32]];
+  for (const [a, dist, w, h] of sil) {
+    const g = new THREE.BoxGeometry(w, h, w * 0.85);
+    g.rotateY(a * Math.PI + r() * 0.4);
+    g.translate(Math.cos(a * Math.PI) * dist, BASE + h / 2, Math.sin(a * Math.PI) * dist);
+    silGeos.push(g);
+  }
+  if (silGeos.length) {
+    const g = mergeGeometries(silGeos, false);
+    const m = new THREE.Mesh(g, M.cityDark);
+    m.castShadow = false; m.receiveShadow = false;
+    city.add(m);
+  }
+
   if (darkGeos.length) {
     const g = mergeGeometries(darkGeos, false);
     const m = new THREE.Mesh(g, M.cityDark);
@@ -229,11 +255,28 @@ export function buildCity(scene, M) {
 
   // ---- distant light fields (two planes, north and west)
   const farTex = distantCityTexture();
-  const farMat = new THREE.MeshBasicMaterial({ map: farTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.7, fog: false });
+  const farMat = new THREE.MeshBasicMaterial({ map: farTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.85, fog: false });
   const farN = new THREE.Mesh(new THREE.PlaneGeometry(520, 100), farMat);
-  farN.position.set(-60, -55, -300); city.add(farN);
+  farN.position.set(-60, -34, -300); city.add(farN);
   const farW = new THREE.Mesh(new THREE.PlaneGeometry(420, 90), farMat);
-  farW.rotation.y = Math.PI / 2; farW.position.set(-280, -60, -40); city.add(farW);
+  farW.rotation.y = Math.PI / 2; farW.position.set(-280, -38, -40); city.add(farW);
+
+  // ---- horizon glow band: the light-pollution haze that makes the city read blue
+  const glowTex = (() => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 128, 0, 0);
+    g.addColorStop(0, 'rgba(130,175,255,0.9)');
+    g.addColorStop(0.22, 'rgba(80,120,230,0.38)');
+    g.addColorStop(1, 'rgba(20,30,90,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 256, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const glowMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const glowN = new THREE.Mesh(new THREE.PlaneGeometry(680, 150), glowMat);
+  glowN.position.set(-50, -22, -250); city.add(glowN);
+  const glowW = new THREE.Mesh(new THREE.PlaneGeometry(520, 130), glowMat);
+  glowW.rotation.y = Math.PI / 2; glowW.position.set(-250, -22, -30); city.add(glowW);
 
   // ---- neon signs
   const signs = [
@@ -301,7 +344,7 @@ export function buildCity(scene, M) {
 // ---------------------------------------------------------------- fog / haze
 export function buildAtmosphere(scene) {
   scene.fog = new THREE.FogExp2(0x0a1224, 0.0036);
-  const hazeMat = new THREE.MeshBasicMaterial({ color: 0x1a1030, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const hazeMat = new THREE.MeshBasicMaterial({ color: 0x1a1030, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, fog: false });
   for (let i = 0; i < 3; i++) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(400, 90), hazeMat);
     p.position.set(-120 + i * 60, -40 + i * 8, -160 - i * 20);

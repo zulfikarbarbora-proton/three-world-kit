@@ -74,3 +74,12 @@ Patterns and pitfalls from building the neon penthouse demo. These are the thing
 - **Headless FPS is a lie**: rAF is ~1 fps and compositing dominates in SwiftShader; measure synchronous render loops, not rAF FPS.
 - **Coplanar pairs**: 25 found by static analysis (sofa 0.30 m², ceiling soffit corners 0.10 m², poster 0.03 m², stairs, LED, frames); after geometry fixes 9 remain, 0 visible from the camera (hide/diff validated). Fix with insets/offsets of 1–4 mm, never with `polygonOffset`.
 - **Blind flicker detection (sub-pixel jitter + diff) does not work**: a pan moves every pixel and textured surfaces change everywhere. Use geometry + visibility instead.
+
+
+## Static batching + AO scale (v0.5.0)
+- **Batch the props**: after the city merge, the sofa/table/art/bar/palms were still ~130 draws; `batchGroup` per material+shadow flags cut the whole scene to 120 calls. Biggest remaining cost is now the city (23) and transparent surfaces (glass/bottles), which must keep their sort order.
+- **Per-call materials kill batching**: leaf materials created inside `palm()` made every leaf its own draw; one shared material per species fixed it (35 → 5).
+- **Verify with a control**: SwiftShader renders are non-deterministic (~1.8 mean abs between identical shots). Always diff against a control render, or you will chase phantom "batching artifacts".
+- **AO resolution scale** (`ssaoScale 0.35–0.5`) is a cheap ~40% composer win; keep 1.0 for final stills.
+- **Camera changes can make a city look worse without touching it**: a lower/level camera sees a thinner city band and more sky. Diagnose framing before re-tuning materials — that was the real cause of the "city got worse" regression.
+- **Fine-grid facades backfire**: mullion + slab lines on the facade texture turned dense lit windows into a flat panel at distance (moiré). Bright, sparse-ish windows + emissive bloom + foreground silhouettes + a horizon glow band read as a city.

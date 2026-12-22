@@ -25,8 +25,8 @@ export function createTVScene(renderer) {
         varying vec2 vUv;
         void main(){
           float h = vUv.y;
-          vec3 top = vec3(0.10, 0.03, 0.12);
-          vec3 mid = vec3(0.55, 0.10, 0.16);
+          vec3 top = vec3(0.05, 0.02, 0.08);
+          vec3 mid = vec3(0.62, 0.12, 0.14);
           vec3 hor = vec3(1.0, 0.45, 0.10);
           vec3 col = mix(hor, mid, smoothstep(0.18, 0.55, h));
           col = mix(col, top, smoothstep(0.5, 1.0, h));
@@ -60,7 +60,7 @@ export function createTVScene(renderer) {
   for (let layer = 0; layer < 2; layer++) {
     const z = -54 + layer * 7;
     const mat = new THREE.MeshBasicMaterial({ color: layer ? 0x2a1424 : 0x1a0e1c, fog: false });
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 46; i++) {
       const w = 3 + r() * 6, h = 2 + r() * 8;
       const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 3), mat);
       b.position.set(-55 + i * 3.4 + r() * 2, h / 2 - 1, z + r() * 4);

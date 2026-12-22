@@ -67,3 +67,15 @@ Coplanar polygons look fine in a still frame and shimmer as soon as the camera m
 - `tools/zfight.mjs` proves visibility: render, hide one mesh of the pair, render again, diff the overlap region. Merged meshes make the hide test inconclusive, so skip them.
 - Fix with geometry, not `polygonOffset`: inset overlapping boxes, shorten a soffit so corners do not meet, raise a cushion 4 mm, stagger picture frames by <1 mm, use exact `run` for stair steps. Typical culprits: sofa bases/cushion tops, ceiling soffit corners, posters on frame faces, stair side faces, LED strips, frame fronts.
 - Depth precision: with near 0.05 and far 900 a 24-bit buffer resolves ~12 mm at 100 m — distant facades need more separation than near-field geometry. Raise near, or use `logarithmicDepthBuffer` for very large scenes.
+
+
+## 11. Static batching (second biggest draw-call win)
+- After merging the city, furniture/room props still cost dozens of draws each: `batchGroup()` merges a group's static meshes per material + shadow flags (geometry baked in group space), preserving `?hide=<group>` and `?hideMat=`. Demo: 252 → 120 calls, 343 → 203 meshes.
+- Merge only what is safe: skip children, skinned/morph, `renderOrder>0`, and blending-only materials (`transparent && depthWrite===false` — glass, additive glow rely on sort order). Alpha-test cutouts (foliage) merge fine.
+- Share materials when you can: per-call materials (a leaf material per plant) prevent batching; one shared material turned 35 palm draws into 5.
+- **Prove neutrality with a control diff**: two identical renders in SwiftShader already differ (~1.8 mean abs, AA/bloom noise). Compare batched-vs-unbatched against unbatched-vs-unbatched, not against zero.
+- Batching does not reduce shader compile time (materials are unchanged); it reduces per-frame draw calls and CPU overhead.
+
+## 12. Measuring before cutting lights
+- The 37-light rig (26 point lights) measured only ~10% of the scene pass in this scene, so it was kept. Measure with a sustained synchronous render loop (lights on vs key rig only) before consolidating: fewer lights recompiles every material program and can change the tuned look for a small win.
+- If a scene really has 100+ lights, consolidate into emissive geometry + a few key lights, and pre-warm both variants (`renderer.compileAsync`) so the tier switch does not stall.

@@ -4,6 +4,8 @@ import { ROOM } from './room.js';
 import { palmLeaf, monsteraLeaf } from './textures.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+let palmLeafMat = null, monsteraLeafMat = null;
+
 function mesh(geo, mat, x, y, z, parent, cast = true) {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
@@ -217,7 +219,7 @@ export function buildTvWall(scene, M, tvTexture) {
   // TV
   const tv = new THREE.Group(); tv.position.set(x - 0.06, 0.9, cz); tv.rotation.y = -Math.PI / 2; g.add(tv);
   rounded(2.5, 1.3, 0.05, 0.01, M.tvFrame, 0, 0, 0, tv);
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.38, 1.18), new THREE.MeshBasicMaterial({ map: tvTexture, toneMapped: false, color: new THREE.Color(1.3, 1.05, 0.85) }));
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.38, 1.18), new THREE.MeshBasicMaterial({ map: tvTexture, toneMapped: false, color: new THREE.Color(1.55, 1.15, 0.9) }));
   screen.position.z = 0.03; tv.add(screen);
   const glow = new THREE.PointLight(0xff5a3c, 2.0, 3.5, 2.0);
   glow.position.set(x - 0.6, 1.5, cz); g.add(glow);
@@ -243,12 +245,14 @@ export function buildMonitor(scene, M) {
 }
 
 // ---------------------------------------------------------------- plants
-export function palm(scene, M, x, z, scale = 1, potMat = null) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(scale); scene.add(g);
+export function palm(scene, M, x, z, scale = 1, potMat = null, name = 'palm') {
+  const g = new THREE.Group(); g.name = name; g.position.set(x, 0, z); g.scale.setScalar(scale); scene.add(g);
   const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.16, 0.4, 24), potMat || M.pot);
   pot.position.y = 0.2; pot.castShadow = true; pot.receiveShadow = true; g.add(pot);
   mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.02, 24), M.soil, 0, 0.4, 0, g);
-  const leafMat = new THREE.MeshStandardMaterial({ map: palmLeaf(), transparent: true, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75, color: 0x9fd39a });
+  // shared leaf material: one draw for all palms (instead of one per palm)
+  palmLeafMat ||= new THREE.MeshStandardMaterial({ map: palmLeaf(), transparent: true, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75, color: 0x9fd39a });
+  const leafMat = palmLeafMat;
   for (let s = 0; s < 4; s++) {
     const a = s * Math.PI / 2 + 0.4;
     const h = 0.85 + s * 0.11;
@@ -266,12 +270,13 @@ export function palm(scene, M, x, z, scale = 1, potMat = null) {
   return g;
 }
 
-export function monstera(scene, M, x, y, z, scale = 1) {
-  const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(scale); scene.add(g);
+export function monstera(scene, M, x, y, z, scale = 1, name = 'monstera') {
+  const g = new THREE.Group(); g.name = name; g.position.set(x, y, z); g.scale.setScalar(scale); scene.add(g);
   const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.28, 20), M.potWhite);
   pot.position.y = 0.14; pot.castShadow = true; g.add(pot);
   mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.02, 20), M.soil, 0, 0.28, 0, g);
-  const leafMat = new THREE.MeshStandardMaterial({ map: monsteraLeaf(), transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.7, color: 0xa8d8a0 });
+  monsteraLeafMat ||= new THREE.MeshStandardMaterial({ map: monsteraLeaf(), transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.7, color: 0xa8d8a0 });
+  const leafMat = monsteraLeafMat;
   for (let i = 0; i < 7; i++) {
     const a = i * 0.9;
     const stem = mesh(new THREE.CylinderGeometry(0.007, 0.011, 0.4, 6), M.stem, Math.cos(a) * 0.08, 0.48, Math.sin(a) * 0.08, g);

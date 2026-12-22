@@ -4,7 +4,7 @@ import {
   createMaterials, buildShell, buildCeiling, buildStairs, buildWallArt, buildBar, ROOM,
   buildSofa, buildRug, buildTable, buildPouf, buildTvWall, buildMonitor, palm, planterLedge, buildDecor,
   buildSky, buildMountains, buildCity, buildAtmosphere, createTVScene, createPost,
-  installEnvironment, createLighting, createQualityDirector, cacheStaticShadows
+  installEnvironment, createLighting, createQualityDirector, cacheStaticShadows, batchGroups
 } from '../kit/index.js';
 
 const q = new URLSearchParams(location.search);
@@ -73,6 +73,13 @@ palm(scene, M, -3.25, 0.75, 0.65, M.potWhite);
 planterLedge(scene, M);
 buildDecor(scene, M);
 
+// batch static meshes: one draw per material+shadow flags inside each group
+const BATCH = q.get('batch') !== '0';
+if (BATCH) {
+  const r = batchGroups(scene, ['shell', 'ceiling', 'stairs', 'art', 'bar', 'sofa', 'rug', 'table', 'pouf', 'tvwall', 'monitor', 'ledge', 'decor', 'palm', 'monstera']);
+  console.log('[batch] meshes removed', r.removed, 'batches', r.merged);
+}
+
 // hide materials for debugging
 const HM = (q.get('hideMat') || '').split(',').filter(Boolean);
 for (const name of HM) {
@@ -109,6 +116,7 @@ controls.update();
 const post = NO_POST ? null : createPost(renderer, scene, camera, {
   barrel: parseFloat(q.get('barrel') || '0.24'),
   ssao: SSAO,
+  ssaoScale: SHOT ? 1 : parseFloat(q.get('ssaoscale') || '0.5'),
   bloom: q.get('bloom') !== '0'
 });
 if (post) {

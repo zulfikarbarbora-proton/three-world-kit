@@ -6,6 +6,7 @@ A reusable **Three.js procedural 3D world/interior builder kit** with a full **A
 
 ## What it is
 - **Real-time architecture (v0.4.0):** motion-aware quality director (cheap while moving, one full-quality still frame on settle, no rendering when idle), static shadow caching, and a z-fighting audit/validation toolchain.
+- **Static batching (v0.5.0):** merge a group's static meshes per material+shadow flags (demo 252 → 120 calls) and scale SSAO resolution (~40% cheaper AO) — both without touching the look.
 - **Lighting/material pass (v0.2.0):** SSAO + unsharp mask, PBR fabric normal / wood roughness maps, clearcoat floor, shadow-casting window + sofa lights, richer PMREM env, TV halation, city depth.
 - **Procedural scene modules** for rooms, furniture, cities, materials, lighting, post-processing and a pure-3D TV screen.
 - **A/B tooling** to screenshot a WebGL scene headlessly, compare it with a reference photo, sample pixels/regions, isolate materials, crop per-asset views and get metrics.
@@ -34,6 +35,7 @@ src/kit/        reusable modules
   env.js          PMREM environment from a hand-built light scene
   lighting.js     the demo light rig (tuned, named lights)
   quality.js      motion-aware quality director + static shadow caching
+  batch.js        static mesh batching per material + shadow flags
   index.js        re-exports
 src/demo/       the penthouse demo app
 tools/          A/B, diagnosis, performance and z-fighting tools (see below)
@@ -102,3 +104,16 @@ npm run zfight  -- --url "http://localhost:3000/?shot=1&q=high&post=0" --cam -1.
 npm run passcost -- --url "http://localhost:3000/?shot=1&q=high"
 ```
 `audit.mjs` finds coplanar triangle pairs geometrically and marks which are visible from the camera; `zfight.mjs` proves a pair is really fighting by hiding one mesh and diffing the overlap. Fix with geometry (insets, 1–4 mm offsets, exact stair runs), not `polygonOffset`.
+
+
+## Static batching (v0.5.0)
+```js
+import { batchGroups } from './src/kit/batch.js';
+const { removed, merged } = batchGroups(scene, ['sofa', 'table', 'art', 'bar', 'shell', 'ceiling', 'stairs', 'palm']);
+```
+Merges static meshes into one draw per material + shadow flags; keeps groups and materials intact for `?hide=` / `?hideMat=` debugging. Blending-only surfaces (glass, additive glow) and `renderOrder>0` are left alone; alpha-test foliage merges.
+
+## AO resolution scale
+```js
+createPost(renderer, scene, camera, { ssaoScale: 0.5 })   // ?ssaoscale=0.35..1
+```

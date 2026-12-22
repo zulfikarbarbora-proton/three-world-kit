@@ -230,10 +230,10 @@ export function cityFacade(palette, seed, litProb = 0.55) {
     x.fillStyle = `rgba(${10 + r() * 10},${12 + r() * 10},${20 + r() * 14},0.35)`;
     x.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 3);
   }
-  const cw = 13, ch = 7, gapX = 5, gapY = 4;
+  const cw = 20, ch = 11, gapX = 10, gapY = 8;
   const colsN = Math.floor(w / (cw + gapX)), rowsN = Math.floor(h / (ch + gapY));
   for (let j = 0; j < rowsN; j++) {
-    const floorDark = r() < 0.18;
+    const floorDark = r() < 0.2;
     for (let i = 0; i < colsN; i++) {
       const lit = !floorDark && r() < litProb;
       if (!lit) {
@@ -245,11 +245,8 @@ export function cityFacade(palette, seed, litProb = 0.55) {
       x.fillRect(i * (cw + gapX) + gapX * 0.5, j * (ch + gapY) + gapY * 0.5, cw, ch);
       x.globalAlpha = 1;
     }
-    // floor slab + vertical mullions: reads as a building, not an LED matrix
-    x.fillStyle = 'rgba(0,0,0,0.85)';
-    x.fillRect(0, j * (ch + gapY), w, 2);
-    x.fillStyle = 'rgba(0,0,0,0.5)';
-    for (let i = 0; i <= colsN; i++) x.fillRect(i * (cw + gapX), 0, 1, h);
+    x.fillStyle = 'rgba(0,0,0,0.8)';
+    x.fillRect(0, j * (ch + gapY), w, 3);
   }
   if (seed % 3 === 0) {
     x.fillStyle = 'rgba(255,60,170,0.3)';

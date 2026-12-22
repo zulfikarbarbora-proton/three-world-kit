@@ -17,7 +17,14 @@ export function createPost(renderer, scene, camera, opts = {}) {
   // screen-space ambient occlusion: contact shadows / depth in the room
   let ssao = null;
   if (opts.ssao !== false) {
-    ssao = new SSAOPass(scene, camera, size.x, size.y, 8);
+    // ssaoScale < 1 renders the AO at lower resolution (upscaled by sampling):
+    // a big win on mobile/integrated GPUs at almost no visible cost in a still.
+    const sc = Math.max(0.25, Math.min(1, opts.ssaoScale ?? 1));
+    ssao = new SSAOPass(scene, camera, Math.round(size.x * sc), Math.round(size.y * sc), 8);
+    if (sc !== 1) {
+      const orig = ssao.setSize.bind(ssao);
+      ssao.setSize = (w, h) => orig(Math.round(w * sc), Math.round(h * sc));
+    }
     ssao.kernelRadius = 6;
     ssao.minDistance = 0.002;
     ssao.maxDistance = 0.08;
