@@ -4,7 +4,7 @@ import {
   createMaterials, buildShell, buildCeiling, buildStairs, buildWallArt, buildBar, ROOM,
   buildSofa, buildRug, buildTable, buildPouf, buildTvWall, buildMonitor, palm, planterLedge, buildDecor,
   buildSky, buildMountains, buildCity, buildAtmosphere, createTVScene, createPost,
-  installEnvironment, createLighting
+  installEnvironment, createLighting, createQualityDirector, cacheStaticShadows
 } from '../kit/index.js';
 
 const q = new URLSearchParams(location.search);
@@ -12,8 +12,13 @@ const SHOT = q.get('shot') === '1';
 const DPR = parseFloat(q.get('dpr') || '0') || Math.min(devicePixelRatio, 1.5);
 const NO_POST = q.get('post') === '0';
 const HIDE = (q.get('hide') || '').split(',').filter(Boolean);
-const LOW = q.get('q') === 'low' || (q.get('q') !== 'high' && (matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4));
+const LOW = q.get('q') === 'low' || (!SHOT && q.get('q') !== 'high' && (matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4));
 const SSAO = !LOW && q.get('ssao') !== '0';
+// Motion-aware quality: cheap while moving, full-quality still frame when settled.
+const SETTLE = q.get('settle') !== '0';
+const MOTION_DPR = parseFloat(q.get('mdpr') || '0.75');
+const STILL_DPR = parseFloat(q.get('sdpr') || '0') || Math.min(devicePixelRatio || 1, 2);
+const SETTLE_MS = parseInt(q.get('settlems') || '220', 10);
 if (SHOT) document.body.classList.add('shot');
 
 // ---------------------------------------------------------------- renderer
@@ -22,7 +27,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(SHOT ? DPR : Math.min(devicePixelRatio, LOW ? 1.0 : 1.6));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.92;
+renderer.toneMappingExposure = 0.87;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = !LOW;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -30,9 +35,9 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x05070d);
 
-const camera = new THREE.PerspectiveCamera(parseFloat(q.get('fov') || '80'), innerWidth / innerHeight, 0.05, 900);
-const camPos = new THREE.Vector3(-1.2, 2.0, 2.75);
-const tgt = new THREE.Vector3(0.25, 0.45, -2.0);
+const camera = new THREE.PerspectiveCamera(parseFloat(q.get('fov') || '79'), innerWidth / innerHeight, 0.05, 900);
+const camPos = new THREE.Vector3(-0.4, 1.38, 2.15);
+const tgt = new THREE.Vector3(0.55, 0.9, -2.3);
 if (q.get('cam')) camPos.fromArray(q.get('cam').split(',').map(Number));
 if (q.get('tgt')) tgt.fromArray(q.get('tgt').split(',').map(Number));
 camera.position.copy(camPos);
@@ -101,20 +106,32 @@ controls.enabled = !SHOT;
 controls.update();
 
 // ---------------------------------------------------------------- post
-const post = NO_POST ? null : createPost(renderer, scene, camera, { barrel: parseFloat(q.get('barrel') || '0.24') });
+const post = NO_POST ? null : createPost(renderer, scene, camera, {
+  barrel: parseFloat(q.get('barrel') || '0.24'),
+  ssao: SSAO,
+  bloom: q.get('bloom') !== '0'
+});
 if (post) {
-  post.bloom.strength = parseFloat(q.get('bloom') || '0.45');
-  post.bloom.threshold = 1.0;
+  if (post.bloom) {
+    post.bloom.strength = parseFloat(q.get('bloom') || '0.38');
+    post.bloom.threshold = 1.0;
+  }
 }
+
+// static scene: render the shadow maps once instead of every frame
+cacheStaticShadows(renderer);
 
 // ---------------------------------------------------------------- resize
 function resize() {
   const w = innerWidth, h = innerHeight;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(SHOT ? DPR : Math.min(devicePixelRatio, LOW ? 1.0 : 1.6));
-  renderer.setSize(w, h);
-  if (post) post.composer.setSize(w, h);
+  if (quality) quality.resize(w, h);
+  else {
+    renderer.setPixelRatio(SHOT ? DPR : Math.min(devicePixelRatio, LOW ? 1.0 : 1.6));
+    renderer.setSize(w, h);
+    if (post) post.composer.setSize(w, h);
+  }
 }
 addEventListener('resize', resize);
 
@@ -128,25 +145,31 @@ function render() {
     document.getElementById('loader')?.remove();
   }
 }
-function loop() {
-  if (!SHOT) controls.update();
-  render();
-  requestAnimationFrame(loop);
-}
-if (SHOT) {
-  // render a few frames so shaders/bloom settle, then stop
+let quality = null;
+if (SHOT || !SETTLE) {
+  // screenshot mode / classic continuous loop
   let n = 0;
   const tick = () => {
+    if (!SHOT) controls.update();
     render();
-    if (++n < 4) requestAnimationFrame(tick);
-    else {
+    if (++n < (SHOT ? 4 : Infinity)) requestAnimationFrame(tick);
+    if (SHOT && n === 4) {
       window.__ready = true;
       document.getElementById('loader')?.remove();
     }
   };
   tick();
+  if (!SHOT) requestAnimationFrame(() => {
+    window.__ready = true;
+    document.getElementById('loader')?.classList.add('done');
+  });
 } else {
-  loop();
+  // motion-aware: cheap while moving, full-quality still frame when settled
+  quality = createQualityDirector({
+    renderer, scene, camera, post, controls,
+    enabled: true, motionDpr: MOTION_DPR, stillDpr: STILL_DPR, settleMs: SETTLE_MS,
+    onState: (s) => { document.body.dataset.quality = s; }
+  });
   requestAnimationFrame(() => {
     window.__ready = true;
     document.getElementById('loader')?.classList.add('done');
@@ -154,4 +177,4 @@ if (SHOT) {
 }
 
 // debug handle
-window.__app = { scene, camera, renderer, controls, M, render, post, THREE };
+window.__app = { scene, camera, renderer, controls, M, render, post, THREE, quality };

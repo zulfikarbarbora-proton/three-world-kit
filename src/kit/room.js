@@ -118,7 +118,7 @@ export function buildCeiling(scene, M) {
   const g = new THREE.Group(); g.name = 'ceiling'; scene.add(g);
 
   box(0.45, 0.12, 6.4, M.ceiling, R.x0 + 0.225, R.h - 0.06, 0, g);
-  box(6.9, 0.12, 0.45, M.ceiling, 0, R.h - 0.06, R.z0 + 0.225, g);
+  box(6.9, 0.12, 0.45, M.ceiling, 0, R.h - 0.058, R.z0 + 0.225, g); // 2mm up: soffit bottoms no longer coplanar at the corner
   box(0.45, 0.12, 6.4, M.ceiling, R.x1 - 0.225, R.h - 0.06, 0, g);
 
   const led = (w, h, d, x, y, z) => {
@@ -130,11 +130,11 @@ export function buildCeiling(scene, M) {
   led(0.05, 0.03, 6.2, R.x1 - 0.11, R.h - 0.13, 0);
 
   const warm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 1.4), M.ledWarm);
-  warm.position.set(R.x0 + 0.11, R.h - 0.14, -1.0); g.add(warm);
+  warm.position.set(R.x0 + 0.115, R.h - 0.155, -1.0); g.add(warm); // offset from the pink LED: no coplanar side faces
 
   // soft magenta wash from the LED coves onto the ceiling
   const washTex = ledWashTexture();
-  const washMat = new THREE.MeshBasicMaterial({ map: washTex, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const washMat = new THREE.MeshBasicMaterial({ map: washTex, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   const washW = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 6.3), washMat);
   washW.rotation.x = Math.PI / 2; washW.rotation.z = Math.PI / 2; washW.position.set(R.x0 + 0.55, R.h - 0.03, 0); g.add(washW);
   const washN = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 0.9), washMat);
@@ -152,7 +152,7 @@ export function buildStairs(scene, M) {
   for (let i = 0; i < steps; i++) {
     const h = rise * (i + 1);
     const z = 1.3 + run * i + run / 2;
-    box(w, h, run + 0.02, M.wall, (x0 + x1) / 2, h / 2, z, g);
+    box(w, h, run, M.wall, (x0 + x1) / 2, h / 2, z, g); // exact run: adjacent step side faces do not overlap
     box(w + 0.02, 0.04, run + 0.03, M.stairWood, (x0 + x1) / 2, h + 0.02, z, g);
   }
   // steel handrail with posts
@@ -194,15 +194,17 @@ export function buildWallArt(scene, M, lights) {
   // extra art on the west pier
   box(0.04, 0.5, 0.4, M.frame, px + 0.01, 0.78, -0.6, g);
   const m3 = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.42), M.posters[1]);
-  m3.rotation.y = Math.PI / 2; m3.position.set(px + 0.035, 0.78, -0.6); g.add(m3);
+  m3.rotation.y = Math.PI / 2; m3.position.set(px + 0.045, 0.78, -0.6); g.add(m3); // 10mm in front of the frame face
 
   // small frames on the east wall, left of the TV
   const small = [[-2.95, 2.15, 0.17, 0.24, 0], [-2.8, 1.89, 0.17, 0.24, 1], [-2.65, 1.63, 0.17, 0.24, 2], [-2.5, 1.37, 0.2, 0.28, 3], [-2.35, 2.1, 0.2, 0.28, 1], [-2.2, 1.84, 0.2, 0.28, 2]];
-  for (const [z, y, w, h, idx] of small) {
-    box(0.03, h + 0.04, w + 0.04, M.frame, R.x1 - 0.02, y, z, g);
+  // stagger each frame by <1mm so overlapping frame boxes never share a plane
+  small.forEach(([z, y, w, h, idx], i) => {
+    const off = i * 0.0008;
+    box(0.03, h + 0.04, w + 0.04, M.frame, R.x1 - 0.02 - off, y, z, g);
     const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), M.posters[idx]);
-    art.rotation.y = -Math.PI / 2; art.position.set(R.x1 - 0.045, y, z); g.add(art);
-  }
+    art.rotation.y = -Math.PI / 2; art.position.set(R.x1 - 0.045 - off, y, z); g.add(art);
+  });
 
   // floor lamp in front of the pier
   const lampX = -3.35, lampZ = 0.6;

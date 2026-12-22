@@ -1,11 +1,22 @@
 {
   "name": "three-world-kit",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": false,
   "type": "module",
-  "description": "Reusable Three.js procedural 3D world/interior builder kit with A/B reference-matching tools and a neon penthouse demo.",
+  "description": "Reusable Three.js procedural 3D world/interior builder kit: A/B reference-matching tools, motion-aware quality director, z-fighting audit, and a neon penthouse demo.",
   "license": "MIT",
-  "keywords": ["three.js", "procedural", "3d", "world-builder", "webgl", "a/b", "reference-match"],
+  "keywords": [
+    "three.js",
+    "procedural",
+    "3d",
+    "world-builder",
+    "webgl",
+    "a/b",
+    "reference-match",
+    "performance",
+    "z-fighting",
+    "quality-of-service"
+  ],
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "vite build",
@@ -14,7 +25,10 @@
     "ab": "bash tools/ab.sh",
     "isolate": "python3 tools/isolate.py",
     "pixel": "python3 tools/pixel-diff.py",
-    "crop": "python3 tools/crop.py"
+    "crop": "python3 tools/crop.py",
+    "audit": "node tools/audit.mjs",
+    "zfight": "node tools/zfight.mjs",
+    "passcost": "node tools/passcost.mjs"
   },
   "dependencies": {
     "three": "0.170.0"

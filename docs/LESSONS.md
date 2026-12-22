@@ -63,3 +63,14 @@ Patterns and pitfalls from building the neon penthouse demo. These are the thing
 - **Image budget:** ~20 reads per round; use metrics/pixel sampling for routine tuning.
 - **VLM limits:** a text VLM can miss bloom at low res and hallucinate "no bloom"; verify with pixels.
 - **Sub-agents can't see images:** keep visual judgment on the main thread.
+
+
+## Real-time architecture + z-fighting (v0.4.0)
+- **Post is the hot path, not geometry**: scene ~6 ms vs composer ~125 ms (SwiftShader, 480×320). Skip SSAO/bloom while moving; settle to one full frame when still; stop rendering when idle.
+- **Render-on-demand** is the biggest win for static scenes: no rAF loop at all when nothing changes. Restart it on `controls` change/resize.
+- **Static shadow caching** (`shadowMap.autoUpdate=false`) removes the shadow pass from every frame at zero visual cost — the maps are still sampled.
+- **Program recompiles are the hidden cost**: changing light counts or `shadowMap.enabled` recompiles every material program. Keep lights/shadows constant across quality tiers; toggle passes only.
+- **Headless auto-low trap**: `hardwareConcurrency ≤ 4` made every screenshot low quality (no SSAO/shadows) — force high quality in shot mode.
+- **Headless FPS is a lie**: rAF is ~1 fps and compositing dominates in SwiftShader; measure synchronous render loops, not rAF FPS.
+- **Coplanar pairs**: 25 found by static analysis (sofa 0.30 m², ceiling soffit corners 0.10 m², poster 0.03 m², stairs, LED, frames); after geometry fixes 9 remain, 0 visible from the camera (hide/diff validated). Fix with insets/offsets of 1–4 mm, never with `polygonOffset`.
+- **Blind flicker detection (sub-pixel jitter + diff) does not work**: a pan moves every pixel and textured surfaces change everywhere. Use geometry + visibility instead.

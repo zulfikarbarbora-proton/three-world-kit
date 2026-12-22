@@ -22,7 +22,7 @@ export function buildSofa(scene, M) {
 
   // bases
   rounded(depth, 0.33, 2.8, 0.05, M.sofaDark, -2.4, 0.165, -0.85, g);
-  rounded(1.75, 0.33, depth, 0.05, M.sofaDark, -1.975, 0.165, 0.5, g);
+  rounded(1.75, 0.33, depth, 0.05, M.sofaDark, -1.075, 0.165, 0.5, g); // clear of the west base (no coplanar top/side faces)
 
   // backs
   const backA = rounded(0.3, 0.75, 2.8, 0.06, M.sofa, backX + 0.15, 0.62, -0.85, g);
@@ -41,9 +41,9 @@ export function buildSofa(scene, M) {
   }
   const xs = [-2.0, -1.45, -0.9];
   for (let i = 0; i < 3; i++) {
-    rounded(0.55, 0.16, 0.82, 0.055, i % 2 ? M.sofa : M.sofaLight, xs[i], 0.44, 0.43, g);
+    rounded(0.55, 0.16, 0.82, 0.055, i % 2 ? M.sofa : M.sofaLight, xs[i], i ? 0.44 : 0.444, 0.43, g);
   }
-  rounded(0.84, 0.16, 0.82, 0.055, M.sofa, -2.4, 0.44, 0.43, g);
+  rounded(0.80, 0.16, 0.80, 0.055, M.sofa, -2.4, 0.448, 0.43, g); // inset + 8mm up: no coplanar tops or side faces
 
   // cushion seams
   const seamMat = new THREE.MeshStandardMaterial({ color: 0x5a657c, roughness: 1 });
@@ -217,7 +217,7 @@ export function buildTvWall(scene, M, tvTexture) {
   // TV
   const tv = new THREE.Group(); tv.position.set(x - 0.06, 0.9, cz); tv.rotation.y = -Math.PI / 2; g.add(tv);
   rounded(2.5, 1.3, 0.05, 0.01, M.tvFrame, 0, 0, 0, tv);
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.38, 1.18), new THREE.MeshBasicMaterial({ map: tvTexture, toneMapped: false, color: new THREE.Color(1.35, 1.05, 0.85) }));
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.38, 1.18), new THREE.MeshBasicMaterial({ map: tvTexture, toneMapped: false, color: new THREE.Color(1.3, 1.05, 0.85) }));
   screen.position.z = 0.03; tv.add(screen);
   const glow = new THREE.PointLight(0xff5a3c, 2.0, 3.5, 2.0);
   glow.position.set(x - 0.6, 1.5, cz); g.add(glow);

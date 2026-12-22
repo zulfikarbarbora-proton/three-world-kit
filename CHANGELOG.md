@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
+## [0.4.0] - 2026-12-22 — real-time architecture + z-fighting audit
+### Added
+- **`src/kit/quality.js`** — `createQualityDirector`: renders the cheapest pass while the camera moves (no SSAO/bloom, lower DPR, grade kept so the image does not pop) and settles to **one full-quality still frame** after ~220 ms idle, then stops rendering entirely (render-on-demand for static scenes). `?settle=0` restores the old continuous loop; `?mdpr=`, `?sdpr=`, `?settlems=` tune it.
+- **`cacheStaticShadows(renderer)`** — shadow maps render once for a static scene (`shadowMap.autoUpdate=false`), removing the shadow pass from every frame while keeping shadow sampling.
+- **`tools/audit.mjs`** — scene audit: draw calls/triangles per group, materials/programs/lights/shadow casters, depth precision at distance, and **coplanar (z-fighting) pairs with raycast visibility**.
+- **`tools/zfight.mjs`** — validates coplanar pairs by hiding one mesh and diffing the overlap region: proves which pairs are visibly fighting in a given view.
+- **`tools/_zfind.mjs`** — shared in-page coplanar finder (plane bucketing, per-triangle convex clipping, facing-aware).
+- **`tools/passcost.mjs`** — measures per-pass frame cost (direct render vs SSAO/bloom/grade, shadow auto-update, light-count cost) in one run.
+### Changed
+- Shot mode now forces high quality (headless `hardwareConcurrency ≤ 4` was silently disabling SSAO/shadows in every screenshot).
+- `?ssao=0` and `?bloom=0` are wired into `createPost`; `?post=0` still renders direct.
+- Camera lowered (1.38 m) and re-aimed; ceiling/sofa darkened; city facades denser with mullions and floor slabs; TV spill reduced. Metrics v70: mean RGB 0.240/0.278/0.455 vs ref 0.262/0.293/0.443, MAE 0.240.
+### Fixed
+- **Z-fighting**: sofa base/cushion tops, ceiling soffit corners, poster plane vs frame face, stair side faces, LED strip faces, picture-frame fronts. 25 coplanar pairs → 9, visible-from-camera pairs → 0 (validated by `zfight.mjs`).
+
 ## [0.3.0] - 2026-12-21 — performance pass
 ### Added
 - `tools/perf.mjs`: headless FPS + draw calls/triangles/programs/textures probe (software renderer; use call counts as the optimisation signal).

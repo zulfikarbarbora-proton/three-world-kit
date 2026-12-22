@@ -24,18 +24,18 @@ export function createPost(renderer, scene, camera, opts = {}) {
     composer.addPass(ssao);
   }
 
-  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.62, 0.62, 0.8);
-  composer.addPass(bloom);
+  const bloom = opts.bloom === false ? null : new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.62, 0.62, 0.8);
+  if (bloom) composer.addPass(bloom);
 
   const grade = new ShaderPass({
     uniforms: {
       tDiffuse: { value: null },
       uBarrel: { value: opts.barrel ?? 0.13 },
-      uVignette: { value: 0.5 },
+      uVignette: { value: 0.34 },
       uAberration: { value: 0.0035 },
-      uSat: { value: 1.1 },
-      uContrast: { value: 1.12 },
-      uLift: { value: new THREE.Vector3(0.003, 0.005, 0.013) },
+      uSat: { value: 1.08 },
+      uContrast: { value: 1.05 },
+      uLift: { value: new THREE.Vector3(0.022, 0.028, 0.05) },
       uTint: { value: new THREE.Vector3(0.012, -0.001, 0.01) },
       uSharpen: { value: opts.sharpen ?? 0.18 }
     },

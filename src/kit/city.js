@@ -199,7 +199,7 @@ export function buildCity(scene, M) {
       const g = mergeGeometries(buckets[i], false);
       const mat = new THREE.MeshStandardMaterial({
         map: palettes[i], emissiveMap: palettes[i], emissive: 0xffffff,
-        emissiveIntensity: 4.6, color: 0xb8c0d4, roughness: 0.8, metalness: 0.1
+        emissiveIntensity: 3.2, color: 0xb8c0d4, roughness: 0.8, metalness: 0.1
       });
       const m = new THREE.Mesh(g, mat);
       m.castShadow = false; m.receiveShadow = false;
@@ -209,7 +209,7 @@ export function buildCity(scene, M) {
       const g = mergeGeometries(dimBuckets[i], false);
       const mat = new THREE.MeshStandardMaterial({
         map: palettes[i], emissiveMap: palettes[i], emissive: 0xffffff,
-        emissiveIntensity: 0.9, color: 0x6a7488, roughness: 0.85, metalness: 0.1
+        emissiveIntensity: 0.65, color: 0x6a7488, roughness: 0.85, metalness: 0.1
       });
       const m = new THREE.Mesh(g, mat);
       m.castShadow = false; m.receiveShadow = false;
@@ -301,7 +301,7 @@ export function buildCity(scene, M) {
 // ---------------------------------------------------------------- fog / haze
 export function buildAtmosphere(scene) {
   scene.fog = new THREE.FogExp2(0x0a1224, 0.0036);
-  const hazeMat = new THREE.MeshBasicMaterial({ color: 0x1a1030, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const hazeMat = new THREE.MeshBasicMaterial({ color: 0x1a1030, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, fog: false });
   for (let i = 0; i < 3; i++) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(400, 90), hazeMat);
     p.position.set(-120 + i * 60, -40 + i * 8, -160 - i * 20);

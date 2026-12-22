@@ -5,6 +5,7 @@ A reusable **Three.js procedural 3D world/interior builder kit** with a full **A
 ![Neon Penthouse demo](docs/demo.jpg)
 
 ## What it is
+- **Real-time architecture (v0.4.0):** motion-aware quality director (cheap while moving, one full-quality still frame on settle, no rendering when idle), static shadow caching, and a z-fighting audit/validation toolchain.
 - **Lighting/material pass (v0.2.0):** SSAO + unsharp mask, PBR fabric normal / wood roughness maps, clearcoat floor, shadow-casting window + sofa lights, richer PMREM env, TV halation, city depth.
 - **Procedural scene modules** for rooms, furniture, cities, materials, lighting, post-processing and a pure-3D TV screen.
 - **A/B tooling** to screenshot a WebGL scene headlessly, compare it with a reference photo, sample pixels/regions, isolate materials, crop per-asset views and get metrics.
@@ -32,9 +33,10 @@ src/kit/        reusable modules
   tvscene.js      pure-3D sunset scene rendered to a WebGLRenderTarget
   env.js          PMREM environment from a hand-built light scene
   lighting.js     the demo light rig (tuned, named lights)
+  quality.js      motion-aware quality director + static shadow caching
   index.js        re-exports
 src/demo/       the penthouse demo app
-tools/          A/B and diagnosis tools (see below)
+tools/          A/B, diagnosis, performance and z-fighting tools (see below)
 docs/           playbook, lessons, deploy, demo image
 examples/penthouse/  built demo + notes
 ```
@@ -83,3 +85,20 @@ Static build, no runtime deps. See [docs/DEPLOY.md](docs/DEPLOY.md) for the ZCod
 
 ## License
 MIT — see [LICENSE](LICENSE).
+
+
+## Performance & quality of service (v0.4.0)
+```js
+import { createQualityDirector, cacheStaticShadows } from './kit/quality.js';
+const quality = createQualityDirector({ renderer, scene, camera, post, controls, motionDpr: 0.75, settleMs: 220 });
+cacheStaticShadows(renderer);   // shadow maps render once for a static scene
+```
+The director renders a cheap pass while the camera moves (SSAO/bloom off, lower DPR) and settles to one full-quality frame when it stops, then stops the loop entirely. Lights and shadow settings stay constant across tiers so no material program recompiles. URL switches: `?settle=0`, `?mdpr=`, `?sdpr=`, `?settlems=`.
+
+## Z-fighting audit
+```bash
+npm run audit   -- --url "http://localhost:3000/?shot=1&q=high&ssao=0"   # coplanar pairs, visibility, budgets
+npm run zfight  -- --url "http://localhost:3000/?shot=1&q=high&post=0" --cam -1.0,1.2,1.8 --tgt -2.4,0.5,0.0
+npm run passcost -- --url "http://localhost:3000/?shot=1&q=high"
+```
+`audit.mjs` finds coplanar triangle pairs geometrically and marks which are visible from the camera; `zfight.mjs` proves a pair is really fighting by hiding one mesh and diffing the overlap. Fix with geometry (insets, 1–4 mm offsets, exact stair runs), not `polygonOffset`.

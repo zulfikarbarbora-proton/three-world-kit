@@ -49,3 +49,21 @@ How to take a reference photograph and converge a procedural three.js scene on i
 - Screenshot the public URL after deploy and re-run `compare.py`; the deployed render must match local.
 - Keep the final compare sheet + metrics in `docs/` for the record.
 - Commit/push every micro step; never force push; retry WAF-blocked remotes.
+
+
+## 9. Real-time architecture: fast while moving, settle when still
+Post-processing is usually an order of magnitude more expensive than the scene itself: in this demo the scene renders in ~6 ms while SSAO + bloom costs ~125 ms (software). So do not run the full pipeline continuously:
+- **Motion tier:** while the camera moves, skip SSAO/bloom (set `pass.enabled = false`), lower DPR (0.6–0.8) and keep the cheap grade pass so colours do not pop on settle.
+- **Settle:** after ~200–250 ms without camera change, render **one** full-quality frame at full/still DPR and stop the rAF loop. Static scenes need no continuous rendering (battery, thermals).
+- **Static shadows:** `renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true` renders shadow maps once; every frame still samples them. Call `dirty()` only when lights/objects move.
+- **Never change light counts or `shadowMap.enabled` between tiers** — that recompiles every material program (seconds, even on a GPU). Toggling pass `.enabled` is recompile-free.
+- **Shot mode must force high quality**: headless reports ≤4 cores, so auto-low silently disabled SSAO/shadows in every screenshot. `?q=high` for stills.
+- **Measuring:** headless rAF is ~1 fps and the compositor dominates, so FPS is meaningless in SwiftShader; measure with synchronous render loops (`tools/passcost.mjs`) and use draw calls/triangles as the GPU-relevant signal.
+- Expose the director (`window.__app.quality`) and URL switches (`?settle=0`, `?mdpr=`, `?sdpr=`, `?settlems=`) so tooling can force either state.
+
+## 10. Z-fighting: find it before the user does
+Coplanar polygons look fine in a still frame and shimmer as soon as the camera moves. Static analysis finds them without a human:
+- `tools/audit.mjs` buckets world-space triangles by plane (normal sign preserved — opposite-facing coplanar surfaces cannot fight), clips triangle pairs in the plane, then raycasts to tell whether the overlap is actually the first thing the camera sees.
+- `tools/zfight.mjs` proves visibility: render, hide one mesh of the pair, render again, diff the overlap region. Merged meshes make the hide test inconclusive, so skip them.
+- Fix with geometry, not `polygonOffset`: inset overlapping boxes, shorten a soffit so corners do not meet, raise a cushion 4 mm, stagger picture frames by <1 mm, use exact `run` for stair steps. Typical culprits: sofa bases/cushion tops, ceiling soffit corners, posters on frame faces, stair side faces, LED strips, frame fronts.
+- Depth precision: with near 0.05 and far 900 a 24-bit buffer resolves ~12 mm at 100 m — distant facades need more separation than near-field geometry. Raise near, or use `logarithmicDepthBuffer` for very large scenes.
