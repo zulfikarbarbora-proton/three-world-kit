@@ -55,7 +55,7 @@ export function createPost(renderer, scene, camera, opts = {}) {
       uAberration: { value: 0.0035 },
       uSat: { value: 1.1 },
       uContrast: { value: 1.05 },
-      uLift: { value: new THREE.Vector3(0.022, 0.028, 0.05) },
+      uLift: { value: new THREE.Vector3(0.02, 0.04, 0.052) },
       uTint: { value: new THREE.Vector3(0.02, 0.0, 0.012) },
       uSharpen: { value: opts.sharpen ?? 0.18 }
     },

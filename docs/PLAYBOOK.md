@@ -89,3 +89,11 @@ Coplanar polygons look fine in a still frame and shimmer as soon as the camera m
 - **Region table beats the mean**: mean RGB hides opposite errors. The 4×3 region table pinpointed "city through the window too dark and cyan-deficient" while "sofa/floor too bright and blue" — different fixes, both invisible in the global mean.
 - **Camera framing math**: the visible ceiling band is set by height/pitch/fov — the top of frame hits the ceiling at `h / tan(topAngle)`. For a thin band like the reference: eye-level 1.5 m, target at floor level ~4 m ahead (pitch ~19–24° down), fov 74. This one change was worth more than any material tweak.
 - **City layers must be sized to the visible band**: at a downward pitch only towers whose tops land within ~0–18° above the horizon are seen; a "very tall wall" above that band is invisible. Add a mid-tall layer (tops 105–160 m at 95–155 m distance).
+
+
+## 14. Higher-fidelity meshes via sculta (CSG, no AI images)
+- [sculta](https://github.com/wrong-nebula/sculta) is a ~1.7 MB pure-Rust CSG engine with a declarative pipe language and ~15 ms eval; `npm i sculta-3d` gives `evalPipe`/`exportMesh`/`renderPng` (WASM). It replaces headless Blender for agents and exports `.glb` (Y-up, metres).
+- Pipeline: write the model as a `.sculpta` script (bevelled boxes, `move()`, list comprehensions for cushion arrays, `mat()` per part) → `npx -y sculta-3d eval --strict --scene --out public/sofa.glb --render preview.png --view iso < model.sculpta` → load with `loadSculptedAsset()` and **re-skin with kit materials** (the GLB's baked PBR factors would bypass the tuned GI/AO pipeline).
+- Gotchas learned: `at=` is a *primitive* kwarg — placement of a derived part is `| move(x,y,z)`; `--scene` is required for multi-part export; GLB geometry renders nothing if you assign a material **array** to a non-grouped mesh; sculta is Z-up and glTF is Y-up — the demo uses the cyclic map (x,y,z)→(y,z,x) via a quaternion.
+- **Async assets vs screenshots**: shot mode renders 4 frames then stops — gate the render on the load promise (`window.__sofaReady`) or the asset appears in some shots and not others (a heisenbug that looks like "randomly missing furniture").
+- Keep a procedural fallback: `loadSculptedAsset` resolves `null` on failure; build the fallback mesh then.

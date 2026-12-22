@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
+## [0.7.0] - 2026-12-22 — sculta CSG asset pipeline + TV wall rework
+### Added
+- **sculta integration** (`src/kit/sculpted.js`): `loadSculptedAsset(url, scene, M, opts)` drops a [sculta](https://github.com/wrong-nebula/sculta) GLB into the scene and re-skins it with the kit's PBR materials (sculta bakes plain PBR factors; the kit's lighting pipeline is tuned around its own materials). Includes a material router (`sofaMaterialRouter`) and a `rotY: 'cyclic'` mode for sculta's Z-up → three.js mapping ((x,y,z) → (y,z,x)).
+- **`assets/sculpted/sofa.sculta`** — the CSG L-sofa source (bevelled boxes, 10 cushions, legs; watertight, ~68 KB GLB) + studio render. Rebuild with `npm run sofa`. The demo loads it by default and **falls back to the procedural sofa** if the GLB fails; screenshot mode waits for the async load before rendering (`window.__sofaReady`).
+- Pillows/throws re-dressed for the sculpted sofa (`buildSofaDressing`).
+### Changed
+- **TV wall**: screen 2.8×1.42 → 2.3×1.15 with a trimmed dark backing; tvscene camera tilted down so the screen reads as an orange **city** (more lit windows, brighter water streak) instead of a flat sunset stripe; TV wall material darkened (`M.wallDark`) with a fainter LED wash so the screen stands out.
+- HUD now shows the real `THREE.REVISION` instead of a hardcoded "r170".
+- Fabric darkened further (sofa 0x47526a, env 0.3) for the sculta geometry; exposure 0.91; green lift raised. Metrics v105: MAE 0.227, p50 0.307, p5 0.103, p95 0.584 (ref 0.574).
+### Notes
+- sculta is procedural CSG (no AI images) — consistent with the pure-3D constraint. Its ~15 ms eval + GLB export makes it a good Blender-free mesh source for agents; load only the geometry and keep kit materials so the GI/AO pipeline keeps working.
+
 ## [0.6.0] - 2026-12-22 — baked GI, AO quality control, lighting audit
 ### Added
 - **`bakeRoomEnvironment()`** (`src/kit/env.js`) — captures the *fully lit room* with a CubeCamera, PMREMs it and uses it as `scene.environment`: the cheapest real GI for a static scene. Magenta LED / cyan city / warm lamp bleed into every PBR surface and the glossy floor, and it lifts crushed blacks (demo p5 0.11 = reference 0.11). Must run after lights + materials + geometry exist. `?bake=0`, `?bakeint=`.

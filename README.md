@@ -7,6 +7,7 @@ A reusable **Three.js procedural 3D world/interior builder kit** with a full **A
 ## What it is
 - **Real-time architecture (v0.4.0):** motion-aware quality director (cheap while moving, one full-quality still frame on settle, no rendering when idle), static shadow caching, and a z-fighting audit/validation toolchain.
 - **Static batching (v0.5.0):** merge a group's static meshes per material+shadow flags (demo 252 → 120 calls) and scale SSAO resolution (~40% cheaper AO) — both without touching the look.
+- **sculta CSG pipeline (v0.7.0):** higher-fidelity furniture from a declarative CSG script (watertight GLB in ~15 ms), re-skinned with the kit's PBR materials and a procedural fallback.
 - **Lighting/material pass (v0.2.0):** SSAO + unsharp mask, PBR fabric normal / wood roughness maps, clearcoat floor, shadow-casting window + sofa lights, richer PMREM env, TV halation, city depth.
 - **Procedural scene modules** for rooms, furniture, cities, materials, lighting, post-processing and a pure-3D TV screen.
 - **A/B tooling** to screenshot a WebGL scene headlessly, compare it with a reference photo, sample pixels/regions, isolate materials, crop per-asset views and get metrics.
@@ -36,6 +37,7 @@ src/kit/        reusable modules
   lighting.js     the demo light rig (tuned, named lights)
   quality.js      motion-aware quality director + static shadow caching
   batch.js        static mesh batching per material + shadow flags
+  sculpted.js     sculta GLB loader + PBR re-skinning (sofaMaterialRouter)
   index.js        re-exports
 src/demo/       the penthouse demo app
 tools/          A/B, diagnosis, performance and z-fighting tools (see below)
@@ -117,3 +119,17 @@ Merges static meshes into one draw per material + shadow flags; keeps groups and
 ```js
 createPost(renderer, scene, camera, { ssaoScale: 0.5 })   // ?ssaoscale=0.35..1
 ```
+
+
+## sculta CSG assets (v0.7.0)
+```bash
+npm run sofa          # rebuild public/sofa.glb from assets/sculpted/sofa.sculta (studio render included)
+```
+```js
+import { loadSculptedAsset, sofaMaterialRouter } from './src/kit/sculpted.js';
+const root = await loadSculptedAsset('/sofa.glb', scene, M, {
+  position: [-2.4, 0, -0.85], rotY: 'cyclic', materials: sofaMaterialRouter(M)
+});
+if (!root) buildSofa(scene, M); // procedural fallback
+```
+`?sofa=procedural` switches the demo back to the primitive-built sofa.

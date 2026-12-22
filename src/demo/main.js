@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+// truthful version label (the HUD used to hardcode r170)
+document.getElementById('threever')?.replaceChildren(document.createTextNode('r' + THREE.REVISION));
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   createMaterials, buildShell, buildCeiling, buildStairs, buildWallArt, buildBar, ROOM,
   buildSofa, buildRug, buildTable, buildPouf, buildTvWall, buildMonitor, palm, planterLedge, buildDecor,
   buildSky, buildMountains, buildCity, buildAtmosphere, createTVScene, createPost,
-  installEnvironment, bakeRoomEnvironment, createLighting, createQualityDirector, cacheStaticShadows, batchGroups
+  installEnvironment, bakeRoomEnvironment, createLighting, createQualityDirector, cacheStaticShadows, batchGroups, loadSculptedAsset, sofaMaterialRouter, buildSofaDressing
 } from '../kit/index.js';
 
 const q = new URLSearchParams(location.search);
@@ -27,7 +29,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(SHOT ? DPR : Math.min(devicePixelRatio, LOW ? 1.0 : 1.6));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.87;
+renderer.toneMappingExposure = 0.91;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = !LOW;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -62,7 +64,20 @@ buildCeiling(scene, M, lights);
 buildStairs(scene, M);
 buildWallArt(scene, M, lights);
 buildBar(scene, M);
-buildSofa(scene, M);
+const SCULPTED = q.get('sofa') !== 'procedural';
+// higher-fidelity sofa from sculta (CSG); falls back to the procedural one if the GLB fails.
+// Exposed as a promise so screenshot mode can wait for it before rendering.
+window.__sofaReady = (async () => {
+  if (SCULPTED) {
+    const root = await loadSculptedAsset('/sofa.glb', scene, M, {
+      position: [-2.4, 0, -0.85], rotY: 'cyclic',
+      materials: sofaMaterialRouter(M)
+    });
+    if (root) { buildSofaDressing(scene, M); return 'sculpted'; }
+  }
+  buildSofa(scene, M);
+  return 'procedural';
+})();
 buildRug(scene, M);
 buildTable(scene, M);
 buildPouf(scene, M);
@@ -172,7 +187,7 @@ function render() {
 }
 let quality = null;
 if (SHOT || !SETTLE) {
-  // screenshot mode / classic continuous loop
+  // screenshot mode / classic continuous loop (waits for the async sofa first)
   let n = 0;
   const tick = () => {
     if (!SHOT) controls.update();
@@ -183,7 +198,7 @@ if (SHOT || !SETTLE) {
       document.getElementById('loader')?.remove();
     }
   };
-  tick();
+  window.__sofaReady.then(() => { n = 0; tick(); });
   if (!SHOT) requestAnimationFrame(() => {
     window.__ready = true;
     document.getElementById('loader')?.classList.add('done');
@@ -199,6 +214,7 @@ if (SHOT || !SETTLE) {
     window.__ready = true;
     document.getElementById('loader')?.classList.add('done');
   });
+  window.__sofaReady.then(() => quality && quality.invalidate());
 }
 
 // debug handle

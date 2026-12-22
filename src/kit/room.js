@@ -39,7 +39,7 @@ export function buildShell(scene, M) {
   g.add(ceil);
 
   // east wall (TV) and south wall (behind camera)
-  box(0.16, R.h, R.z1 - R.z0, M.wall, R.x1 + 0.08, R.h / 2, 0, g);
+  box(0.16, R.h, R.z1 - R.z0, M.wallDark, R.x1 + 0.08, R.h / 2, 0, g); // TV wall stays dark so the screen reads
   box(R.x1 - R.x0, R.h, 0.16, M.wallWarm, 0, R.h / 2, R.z1 + 0.08, g);
 
   // west wall: pier between two window panes
@@ -152,6 +152,8 @@ export function buildCeiling(scene, M) {
   washN.rotation.x = Math.PI / 2; washN.position.set(0, R.h - 0.03, R.z0 + 0.55); g.add(washN);
   const washE = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 6.2), washMat);
   washE.rotation.x = Math.PI / 2; washE.rotation.z = -Math.PI / 2; washE.position.set(R.x1 - 0.55, R.h - 0.03, 0); g.add(washE);
+  // the TV wall keeps only a faint wash: a bright wall behind the screen kills the TV read
+  washE.material = washMat.clone(); washE.material.opacity = 0.12;
   return g;
 }
 

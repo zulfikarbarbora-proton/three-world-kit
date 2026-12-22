@@ -1,9 +1,9 @@
 {
   "name": "three-world-kit",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": false,
   "type": "module",
-  "description": "Reusable Three.js procedural 3D world/interior builder kit: A/B reference matching, motion-aware quality director, static batching, baked room GI, z-fighting audit, neon penthouse demo.",
+  "description": "Reusable Three.js procedural 3D world/interior builder kit: A/B reference matching, motion-aware quality director, static batching, baked room GI, sculta CSG asset pipeline, z-fighting audit, neon penthouse demo.",
   "license": "MIT",
   "keywords": [
     "three.js",
@@ -29,7 +29,8 @@
     "audit": "node tools/audit.mjs",
     "zfight": "node tools/zfight.mjs",
     "passcost": "node tools/passcost.mjs",
-    "batch": "node -e \"import('./src/kit/batch.js')\""
+    "batch": "node -e \"import('./src/kit/batch.js')\"",
+    "sofa": "npx -y sculta-3d eval --strict --scene --out public/sofa.glb --render assets/sculpted/sofa_preview.png --view iso < assets/sculpted/sofa.sculta"
   },
   "dependencies": {
     "three": "0.170.0"

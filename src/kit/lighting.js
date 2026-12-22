@@ -55,7 +55,7 @@ export function createLighting(scene, { low = false } = {}) {
   scene.add(L.ledWash);
 
   // warm sofa key with soft shadows
-  L.sofaKey = new THREE.SpotLight(0xffb080, 5.6, 5.5, 1.2, 0.85, 1.5);
+  L.sofaKey = new THREE.SpotLight(0xffb080, 4.6, 5.5, 1.2, 0.85, 1.5);
   L.sofaKey.position.set(-3.3, 1.7, 0.1);
   L.sofaKey.target.position.set(-1.2, 0.5, 0.4);
   L.sofaKey.castShadow = !low;

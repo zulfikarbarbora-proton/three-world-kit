@@ -1,0 +1,29 @@
+units("m")
+# L-sofa for the penthouse. Sculta frame: Z up, run length along X (2.8 m),
+# depth along Y (back at -Y), chaise at the +X end extending +Y (into the room).
+def bevelBox(sx, sy, sz, r) = box(sx, sy, sz) | bevel(all, r)
+
+legs = cyl(0.02, 0.12, axis=z, at=[(-1.28, -0.36, 0.06), (1.28, -0.36, 0.06), (-1.28, 1.30, 0.06), (0.30, 1.30, 0.06)])
+legs = legs | mat("leg", color=(0.05, 0.05, 0.06), metallic=0.7, roughness=0.4)
+
+base = bevelBox(2.8, 0.95, 0.30, 0.03) | move(0, 0, 0.27)
+back = bevelBox(2.8, 0.20, 0.62, 0.04) | move(0, -0.37, 0.72)
+armW = bevelBox(0.24, 0.95, 0.52, 0.06) | move(-1.30, 0, 0.43)
+
+cush = [bevelBox(0.64, 0.72, 0.16, 0.055) | move(-1.0 + i * 0.66, 0.02, 0.50) for i in range(4)]
+bcush = [bevelBox(0.62, 0.15, 0.44, 0.05) | rot(-10, 0, 0) | move(-1.0 + i * 0.66, -0.16, 0.76) for i in range(4)]
+
+cbase = bevelBox(0.95, 1.55, 0.30, 0.03) | move(1.05, 0.85, 0.27)
+cback = bevelBox(0.20, 1.55, 0.62, 0.04) | move(1.44, 0.85, 0.72)
+ccush = [bevelBox(0.66, 0.70, 0.16, 0.055) | move(1.05, 0.30 + i * 0.72, 0.50) for i in range(2)]
+cbcush = [bevelBox(0.15, 0.62, 0.44, 0.05) | rot(0, 10, 0) | move(1.30, 0.30 + i * 0.75, 0.76) for i in range(2)]
+
+base = base | mat("sofa_dark", color=(0.36, 0.40, 0.50), roughness=0.95)
+back = back | mat("sofa_dark", color=(0.36, 0.40, 0.50), roughness=0.95)
+armW = armW | mat("sofa", color=(0.33, 0.38, 0.48), roughness=0.97)
+cush = cush | mat("sofa", color=(0.33, 0.38, 0.48), roughness=0.97)
+bcush = bcush | mat("sofa_light", color=(0.55, 0.60, 0.68), roughness=0.97)
+cbase = cbase | mat("sofa_dark", color=(0.36, 0.40, 0.50), roughness=0.95)
+cback = cback | mat("sofa_dark", color=(0.36, 0.40, 0.50), roughness=0.95)
+ccush = ccush | mat("sofa", color=(0.33, 0.38, 0.48), roughness=0.97)
+cbcush = cbcush | mat("sofa_light", color=(0.55, 0.60, 0.68), roughness=0.97)

@@ -92,3 +92,12 @@ Patterns and pitfalls from building the neon penthouse demo. These are the thing
 - **Framing beats materials**: eye-level 1.5 m with a ~20° downward pitch thinned the ceiling band and put the sofa in the foreground — MAE improved more than any material change.
 - **SwiftShader per-shot noise**: p50 varies ±0.03 between identical renders. Never micro-tune on a single shot; use region means and control diffs.
 - **Tall towers can be invisible**: at a downward pitch, towers taller than ~18° above the horizon fall outside the frame; size skyline layers to the visible band.
+
+
+## sculta pipeline + TV wall (v0.7.0)
+- **CSG furniture is cheap and watertight**: a 10-cushion L-sofa with bevels exports a 68 KB GLB in ~15 ms; `renderPng` gives an instant studio preview so you validate the shape *before* loading it into the scene.
+- **Keep kit materials on imported geometry** — the GLB's baked PBR factors bypass the baked-GI/AO look; re-skin by part name.
+- **(x,y,z) → (y,z,x)** is the mapping for sculta Z-up → three Y-up with the back facing -X; it is a rotation (det +1), not a mirror — if your L-sofa's chaise ends up on the wrong side, you picked the mirror, and no Y-rotation will fix it.
+- **Material arrays render nothing** on non-grouped geometry: assign a single material unless the geometry has groups.
+- **Gate screenshot rendering on async assets** or furniture randomly vanishes between shots.
+- **TV wall**: a bright wall behind a screen kills the TV read — darken the wall, dim its LED wash, and make the screen content a *city* (lit windows + water streak), not a sky gradient.

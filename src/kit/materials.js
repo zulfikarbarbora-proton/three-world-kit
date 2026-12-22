@@ -16,6 +16,7 @@ export function createMaterials() {
 
   M.ceiling = new THREE.MeshStandardMaterial({ color: 0x423d4d, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.18 });
   M.wall = new THREE.MeshStandardMaterial({ color: 0x8a8292, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.3 });
+  M.wallDark = new THREE.MeshStandardMaterial({ color: 0x5c5763, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.22 });
   M.wallWarm = new THREE.MeshStandardMaterial({ color: 0x8a7e78, roughness: 0.94 });
   M.frame = new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.45, metalness: 0.4, envMapIntensity: 0.9 });
   M.glass = new THREE.MeshPhysicalMaterial({
@@ -28,9 +29,9 @@ export function createMaterials() {
   });
   M.rug = new THREE.MeshStandardMaterial({ map: rug, color: 0xa4aab6, roughness: 0.98, metalness: 0, normalMap: fabricN, normalScale: new THREE.Vector2(0.18, 0.18), bumpMap: rug, bumpScale: 0.015 });
 
-  M.sofa = new THREE.MeshPhysicalMaterial({ color: 0x59647c, roughness: 0.98, metalness: 0.0, bumpMap: fabric, bumpScale: 0.035, normalMap: fabricN, normalScale: new THREE.Vector2(0.55, 0.55), envMapIntensity: 0.6, sheen: 0.16, sheenColor: new THREE.Color(0x9fb0d0), sheenRoughness: 0.9 });
-  M.sofaDark = new THREE.MeshStandardMaterial({ color: 0x636d88, roughness: 0.95, bumpMap: fabric, bumpScale: 0.012 });
-  M.sofaLight = new THREE.MeshPhysicalMaterial({ color: 0x828ca0, roughness: 0.99, bumpMap: fabric, bumpScale: 0.045, normalMap: fabricN, normalScale: new THREE.Vector2(0.5, 0.5), envMapIntensity: 0.5, sheen: 0.1, sheenColor: new THREE.Color(0xa8b8d8), sheenRoughness: 0.9 });
+  M.sofa = new THREE.MeshPhysicalMaterial({ color: 0x47526a, roughness: 0.98, metalness: 0.0, bumpMap: fabric, bumpScale: 0.035, normalMap: fabricN, normalScale: new THREE.Vector2(0.55, 0.55), envMapIntensity: 0.3, sheen: 0.16, sheenColor: new THREE.Color(0x9fb0d0), sheenRoughness: 0.9 });
+  M.sofaDark = new THREE.MeshStandardMaterial({ color: 0x505a74, roughness: 0.95, bumpMap: fabric, bumpScale: 0.012 });
+  M.sofaLight = new THREE.MeshPhysicalMaterial({ color: 0x6e7890, roughness: 0.99, bumpMap: fabric, bumpScale: 0.045, normalMap: fabricN, normalScale: new THREE.Vector2(0.5, 0.5), envMapIntensity: 0.25, sheen: 0.1, sheenColor: new THREE.Color(0xa8b8d8), sheenRoughness: 0.9 });
   M.throw = new THREE.MeshStandardMaterial({ color: 0x8a95ab, roughness: 1.0, bumpMap: fabric, bumpScale: 0.02, side: THREE.DoubleSide });
   M.orange = new THREE.MeshStandardMaterial({ color: 0xcf4a22, roughness: 0.82, bumpMap: fabric, bumpScale: 0.01 });
   M.orangeDeep = new THREE.MeshStandardMaterial({ color: 0xa8321a, roughness: 0.8 });
